@@ -222,8 +222,8 @@ h1 {
   flex: 1; min-width: 0;
   display: flex; align-items: center; gap: 14px;
   text-align: left;
-  min-height: 76px;
-  padding: 8px 0;
+  min-height: 68px;
+  padding: 6px 0;
 }
 .h-icon {
   flex: none;
@@ -234,7 +234,11 @@ h1 {
   box-shadow: 0 0 0 1px var(--viiva);
 }
 .h-text { display: flex; flex-direction: column; min-width: 0; }
-.h-name { font-weight: 600; font-size: 18px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.h-name {
+  font-weight: 600; font-size: 18px; line-height: 1.2;
+  overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
 .h-meta { font-size: 14px; color: var(--muste-2); }
 .habit.is-done .h-name { text-decoration: line-through 1.5px color-mix(in srgb, var(--leima) 60%, transparent); }
 
@@ -258,6 +262,40 @@ h1 {
 }
 
 .divider { font-size: 14px; color: var(--muste-2); padding: 18px 0 2px; }
+.group {
+  display: flex; justify-content: space-between; align-items: baseline;
+  padding: 18px 0 4px;
+  font-family: var(--display); font-size: 19px;
+  color: var(--sammal);
+  border-bottom: 1.5px solid color-mix(in srgb, var(--sammal) 35%, transparent);
+}
+.group:first-child { padding-top: 4px; }
+.group-count { font-family: var(--body); font-size: 14px; font-weight: 600; color: var(--muste-2); }
+.st-week { font-family: var(--body); font-weight: 800; font-size: 13px; }
+
+.h-note { font-size: 16px; color: var(--muste-2); margin: 6px 0 0; max-width: 52ch; }
+.list-status { margin-top: 20px; }
+.entry-form { display: flex; align-items: flex-end; gap: 10px; margin: 10px 0 4px; }
+.entry-form .btn { min-height: 50px; }
+.entries { display: grid; }
+.entries li {
+  display: grid; grid-template-columns: 56px 1fr 44px; align-items: center; gap: 8px;
+  min-height: 52px;
+  border-bottom: 1px dashed var(--viiva);
+}
+.e-date { font-size: 14px; color: var(--muste-2); font-weight: 600; }
+.e-text { font-size: 17px; font-weight: 600; }
+.e-del { width: 44px; height: 44px; font-size: 22px; color: var(--muste-2); border-radius: 50%; }
+.row-name {
+  overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  line-height: 1.2; font-size: 15px;
+}
+.week-table tbody th { width: 40%; max-width: 0; }
+.row-link { max-width: 100%; }
+.week-table td { min-width: 30px; }
+.field-check { display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: 16px; cursor: pointer; }
+.field-check input { width: 24px; height: 24px; accent-color: var(--leima); flex: none; }
+[hidden] { display: none !important; }
 .empty { color: var(--muste-2); padding: 14px 0; font-size: 15px; }
 
 /* rutiinit */

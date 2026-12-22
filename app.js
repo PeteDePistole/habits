@@ -2,12 +2,14 @@
 
 /* ---------- Perusapurit ---------- */
 const KEY = 'leima.v1';
+const SEED_VERSION = 2;
 const DAYS = ['ma', 'ti', 'ke', 'to', 'pe', 'la', 'su'];
 const DAYS_LONG = ['maanantai', 'tiistai', 'keskiviikko', 'torstai', 'perjantai', 'lauantai', 'sunnuntai'];
 const MONTHS = ['tammikuuta', 'helmikuuta', 'maaliskuuta', 'huhtikuuta', 'toukokuuta', 'kesäkuuta',
   'heinäkuuta', 'elokuuta', 'syyskuuta', 'lokakuuta', 'marraskuuta', 'joulukuuta'];
 const MONTHS_SHORT = ['tammi', 'helmi', 'maalis', 'huhti', 'touko', 'kesä', 'heinä', 'elo', 'syys', 'loka', 'marras', 'joulu'];
 const PARTS = { aamu: 'Aamu', paiva: 'Päivä', ilta: 'Ilta' };
+const HABIT_PARTS = { aamu: 'Aamu', paiva: 'Päivä', ilta: 'Ilta', koko: 'Koko päivä' };
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -17,9 +19,11 @@ const keyOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate(
 const fromKey = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 const dow = d => (d.getDay() + 6) % 7;
+const mondayKey = k => { const d = fromKey(k); return keyOf(addDays(d, -dow(d))); };
 const today = () => keyOf(new Date());
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const shortDate = k => { const d = fromKey(k); return `${d.getDate()}.${d.getMonth() + 1}.`; };
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function isoWeek(d) {
@@ -38,29 +42,72 @@ function daysText(days) {
 }
 
 /* ---------- Tila ---------- */
-function seed() {
+const OLD_EXAMPLES = ['Juo vettä', 'Liiku 30 minuuttia', 'Lue 20 sivua', 'Aamurutiini', 'Iltarutiini'];
+
+function seedHabits() {
   const t = today();
-  const steps = list => list.map(text => ({ id: uid(), text }));
-  return {
-    habits: [
-      { id: uid(), name: 'Juo vettä', icon: '💧', days: ALL_DAYS, target: 8, created: t },
-      { id: uid(), name: 'Liiku 30 minuuttia', icon: '🏃', days: [0, 1, 2, 3, 4], target: 1, created: t },
-      { id: uid(), name: 'Lue 20 sivua', icon: '📖', days: ALL_DAYS, target: 1, created: t },
-    ],
-    routines: [
-      { id: uid(), name: 'Aamurutiini', part: 'aamu', days: ALL_DAYS, created: t,
-        steps: steps(['Lasi vettä', 'Venyttely 5 min', 'Päivän kolme tärkeintä']) },
-      { id: uid(), name: 'Iltarutiini', part: 'ilta', days: ALL_DAYS, created: t,
-        steps: steps(['Näytöt pois klo 22', 'Huomisen vaatteet esille', 'Kolme hyvää asiaa päivästä']) },
-    ],
-    log: {},
-  };
+  const d = (name, icon, part, extra = {}) =>
+    ({ id: uid(), name, icon, part, freq: 'day', days: ALL_DAYS, target: 1, created: t, ...extra });
+  const w = (name, icon, extra = {}) =>
+    ({ id: uid(), name, icon, part: 'koko', freq: 'week', days: ALL_DAYS, target: 1, created: t, ...extra });
+  return [
+    d('Herätys klo 2.30–3.00', '⏰', 'aamu'),
+    d('Punnitus', '⚖️', 'aamu'),
+    d('Nesteytys', '💧', 'aamu'),
+    d('Kahvi', '☕', 'aamu'),
+    d('Liikunta', '🏃', 'aamu'),
+    d('Venyttely', '🧘', 'aamu'),
+    d('Podcast-äänitys', '🎙️', 'aamu'),
+    d('Kuituvanukas', '🥣', 'aamu'),
+    d('Hillitty aamupala', '🍳', 'aamu', { note: 'Treenipäivänä n. 60 g hiilaria, pieni aamupala.' }),
+    d('Kasvojen hoito', '🧴', 'aamu'),
+    d('Ei jälkiruokaa lounaan jälkeen', '🍰', 'paiva'),
+    d('Vitamiinit', '💊', 'paiva'),
+    d('EI RAVINTOA KLO 18 JÄLKEEN!', '🌙', 'ilta'),
+    d('Ei sokeria, pl. treenihiilarit', '🍬', 'koko'),
+    d('3 ateriaikkunaa päivän aikana', '🍽️', 'koko'),
+    d('Kodin ylläpitotyöt', '🏠', 'koko'),
+    d('Syö 500–600 kcal alle päivän kulutuksen', '🔥', 'koko'),
+    d('TARKKA RUOKAVALIO!', '🥗', 'koko'),
+    d('💩?', '🚽', 'koko'),
+    d('Voimatreeni', '🏋️', 'koko', { days: [1, 3, 5] }),
+    w('Paasto vähintään 12–16 h', '⏳'),
+    w('Viikon elokuva/sarja', '🎬', { list: true, listLabel: 'Katsotut', entries: [] }),
+    w('Viikon kirja', '📚', { list: true, listLabel: 'Luetut ja kuunnellut', entries: [] }),
+    w('Kylmäaltistus', '🧊'),
+    w('Sauna', '🧖'),
+  ];
+}
+
+function seed() {
+  return { seed: SEED_VERSION, habits: seedHabits(), routines: [], log: {} };
+}
+
+// Vanhat esimerkit pois ja Excelin tavat tilalle, omat lisäykset säilyvät.
+function migrate(s) {
+  if ((s.seed || 1) >= SEED_VERSION) return s;
+  const old = new Set([...s.habits, ...s.routines].filter(x => OLD_EXAMPLES.includes(x.name)).map(x => x.id));
+  s.habits = s.habits.filter(h => !old.has(h.id));
+  s.routines = s.routines.filter(r => !old.has(r.id));
+  for (const k of Object.keys(s.log)) {
+    for (const id of old) { delete s.log[k].h?.[id]; delete s.log[k].r?.[id]; }
+    if (!Object.keys(s.log[k].h || {}).length && !Object.keys(s.log[k].r || {}).length) delete s.log[k];
+  }
+  const names = new Set(s.habits.map(h => h.name));
+  s.habits.push(...seedHabits().filter(h => !names.has(h.name)));
+  s.seed = SEED_VERSION;
+  return s;
 }
 
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(KEY));
-    if (s && Array.isArray(s.habits) && Array.isArray(s.routines)) { s.log ||= {}; return s; }
+    if (s && Array.isArray(s.habits) && Array.isArray(s.routines)) {
+      s.log ||= {};
+      migrate(s);
+      localStorage.setItem(KEY, JSON.stringify(s));
+      return s;
+    }
   } catch { /* korvataan alla */ }
   const s = seed();
   localStorage.setItem(KEY, JSON.stringify(s));
@@ -70,11 +117,25 @@ function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
 
 let state = load();
 let lastToday = today();
-const ui = { date: lastToday, view: null, open: false, stamped: null };
+const ui = { date: lastToday, view: null, open: false, stamped: null, focusEntry: false };
 
 const findItem = (kind, id) => (kind === 'habit' ? state.habits : state.routines).find(x => x.id === id);
-const scheduled = (item, k) => item.days.includes(dow(fromKey(k)));
-const count = (h, k) => state.log[k]?.h?.[h.id] || 0;
+const weekly = h => h.freq === 'week';
+const scheduled = (item, k) => weekly(item) || item.days.includes(dow(fromKey(k)));
+const isDaily = ([kind, it], k) => !(kind === 'habit' && weekly(it)) && scheduled(it, k);
+const allItems = () => [...state.habits.map(h => ['habit', h]), ...state.routines.map(r => ['routine', r])];
+
+function dayCount(h, k) {
+  if (h.list) return (h.entries || []).filter(e => e.date === k).length;
+  return state.log[k]?.h?.[h.id] || 0;
+}
+function weekCount(h, k) {
+  const m = fromKey(mondayKey(k));
+  let n = 0;
+  for (let i = 0; i < 7; i++) n += dayCount(h, keyOf(addDays(m, i)));
+  return n;
+}
+const count = (h, k) => weekly(h) ? weekCount(h, k) : dayCount(h, k);
 const stepsDone = (r, k) => state.log[k]?.r?.[r.id] || [];
 function isDone(kind, item, k) {
   if (kind === 'habit') return count(item, k) >= item.target;
@@ -103,6 +164,7 @@ function setSteps(r, k, ids) {
 function stats(kind, item) {
   const t = today();
   const start = item.created || t;
+  if (kind === 'habit' && weekly(item)) return weekStats(item, t, start);
   let d = fromKey(t), streak = 0;
   if (scheduled(item, t) && !isDone(kind, item, t)) d = addDays(d, -1);
   for (let i = 0; i < 4000; i++, d = addDays(d, -1)) {
@@ -126,7 +188,30 @@ function stats(kind, item) {
     if (k === t && !done) continue;
     sched++; if (done) hit++;
   }
-  return { streak, best, rate: sched ? Math.round(hit / sched * 100) : null };
+  return { streak, best, rate: sched ? Math.round(hit / sched * 100) : null, unit: 'pv', span: '30 päivää' };
+}
+
+function weekStats(h, t, start) {
+  const first = mondayKey(start), cur = mondayKey(t);
+  let w = fromKey(cur), streak = 0;
+  if (!isDone('habit', h, cur)) w = addDays(w, -7);
+  for (; keyOf(w) >= first; w = addDays(w, -7)) {
+    if (isDone('habit', h, keyOf(w))) streak++; else break;
+  }
+  let best = 0, run = 0;
+  for (let x = fromKey(first); keyOf(x) <= cur; x = addDays(x, 7)) {
+    const k = keyOf(x);
+    if (isDone('habit', h, k)) { run++; best = Math.max(best, run); } else if (k !== cur) run = 0;
+  }
+  let sched = 0, hit = 0;
+  for (let i = 0; i < 12; i++) {
+    const k = keyOf(addDays(fromKey(cur), -7 * i));
+    if (k < first) break;
+    const done = isDone('habit', h, k);
+    if (k === cur && !done) continue;
+    sched++; if (done) hit++;
+  }
+  return { streak, best, rate: sched ? Math.round(hit / sched * 100) : null, unit: 'vk', span: '12 viikkoa' };
 }
 
 /* ---------- Piirto ---------- */
@@ -135,6 +220,7 @@ function stampSvg(h, k) {
   const R = 26, C = 2 * Math.PI * R;
   const frac = Math.min(1, c / h.target);
   const label = h.target > 1 ? `${c}/${h.target}` : '+';
+  const inkLabel = weekly(h) ? `vk ${isoWeek(fromKey(k))}` : fromKey(k).getDate();
   return `<svg viewBox="0 0 64 64" aria-hidden="true">
     <circle class="st-track" cx="32" cy="32" r="${R}"/>
     ${h.target > 1 && !done && c > 0 ? `<circle class="st-prog" cx="32" cy="32" r="${R}" stroke-dasharray="${(C * frac).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 32 32)"/>` : ''}
@@ -142,13 +228,18 @@ function stampSvg(h, k) {
     <g class="st-ink">
       <circle class="st-outer" cx="32" cy="32" r="27"/>
       <circle class="st-inner" cx="32" cy="32" r="21.5"/>
-      <text class="st-day" x="32" y="39.5">${fromKey(k).getDate()}</text>
+      <text class="st-day${weekly(h) ? ' st-week' : ''}" x="32" y="${weekly(h) ? 37 : 39.5}">${inkLabel}</text>
     </g>
   </svg>`;
 }
 
 function miniStamp(kind, item, k) {
   const t = today();
+  if (kind === 'habit' && weekly(item)) {
+    if (dayCount(item, k) > 0) return '<span class="mini m-done" title="Tehty"></span>';
+    return `<span class="mini ${k > t ? 'm-blank' : 'm-off'}"></span>`;
+  }
+  if (k < (item.created || t) && !isDone(kind, item, k)) return '<span class="mini m-blank"></span>';
   if (!scheduled(item, k)) {
     const extra = isDone(kind, item, k);
     return `<span class="mini ${extra ? 'm-done' : 'm-off'}" title="${extra ? 'Tehty (ei aikataulussa)' : 'Ei tälle päivälle'}"></span>`;
@@ -166,8 +257,7 @@ function renderHeader() {
     : `${cap(DAYS_LONG[dow(d)])} <button class="link-btn" data-today>Palaa tähän päivään</button>`;
   $('#dateTitle').textContent = `${d.getDate()}. ${MONTHS[d.getMonth()]}`;
 
-  const items = [...state.habits.map(h => ['habit', h]), ...state.routines.map(r => ['routine', r])]
-    .filter(([, x]) => scheduled(x, ui.date));
+  const items = allItems().filter(x => isDaily(x, ui.date));
   const done = items.filter(([kind, x]) => isDone(kind, x, ui.date)).length;
   const total = items.length;
   const R = 30, C = 2 * Math.PI * R, frac = total ? done / total : 0;
@@ -176,14 +266,13 @@ function renderHeader() {
       <circle class="ring-prog" cx="38" cy="38" r="${R}" stroke-dasharray="${(C * frac).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 38 38)"/>
     </svg><span class="ring-num">${done}<small>/${total}</small></span>`;
   $('#ring').classList.toggle('is-full', total > 0 && done === total);
-  $('#ring').setAttribute('aria-label', `${done}/${total} tehty. Avaa viikkokatsaus`);
+  $('#ring').setAttribute('aria-label', `${done}/${total} päivän tavoitteesta tehty. Avaa viikkokatsaus`);
 
   const start = addDays(d, -dow(d)), t = today();
   let html = `<button class="wk-shift" data-shift="-7" aria-label="Edellinen viikko">‹</button>`;
   for (let i = 0; i < 7; i++) {
     const x = addDays(start, i), k = keyOf(x);
-    const all = [...state.habits.map(h => ['habit', h]), ...state.routines.map(r => ['routine', r])]
-      .filter(([, it]) => scheduled(it, k));
+    const all = allItems().filter(it => isDaily(it, k));
     const full = all.length && all.every(([kind, it]) => isDone(kind, it, k));
     html += `<button class="wk-day${k === ui.date ? ' is-sel' : ''}${k === t ? ' is-today' : ''}${full ? ' is-full' : ''}"
       data-day="${k}" ${k > t ? 'disabled' : ''} aria-pressed="${k === ui.date}" aria-label="${DAYS_LONG[i]} ${x.getDate()}.${x.getMonth() + 1}.">
@@ -194,28 +283,44 @@ function renderHeader() {
   $('#weekstrip').innerHTML = html;
 }
 
+function habitMeta(h, k) {
+  const s = stats('habit', h), c = count(h, k);
+  const parts = [];
+  if (weekly(h)) {
+    parts.push(`${Math.min(c, h.target)}/${h.target} tällä viikolla`);
+    if (s.streak) parts.push(`putki ${s.streak} vk`);
+    if (h.list && h.entries?.length) parts.push(esc(h.entries[h.entries.length - 1].text));
+  } else {
+    parts.push(s.streak ? `Putki ${s.streak} pv` : 'Ei putkea vielä');
+    if (h.target > 1) parts.push(`${c}/${h.target} tänään`);
+  }
+  return parts.join(' · ');
+}
+
 function renderHabits() {
   const k = ui.date, future = k > today();
-  const on = state.habits.filter(h => scheduled(h, k));
-  const off = state.habits.filter(h => !scheduled(h, k));
   const row = h => {
-    const c = count(h, k), done = c >= h.target, s = stats('habit', h);
+    const c = count(h, k), done = c >= h.target;
     const sel = ui.view?.kind === 'habit' && ui.view.id === h.id;
-    const meta = [
-      s.streak ? `Putki ${s.streak} pv` : 'Ei putkea vielä',
-      h.target > 1 ? `${c}/${h.target} tänään` : null,
-    ].filter(Boolean).join(' · ');
+    const label = h.list ? 'lisää merkintä' : done ? 'tehty, poista leima' : `lisää leima (${c}/${h.target})`;
     return `<li class="habit${done ? ' is-done' : ''}${sel ? ' is-sel' : ''}${scheduled(h, k) ? '' : ' is-off'}">
       <button class="habit-main" data-open="habit" data-id="${h.id}">
         <span class="h-icon" aria-hidden="true">${esc(h.icon || '•')}</span>
-        <span class="h-text"><span class="h-name">${esc(h.name)}</span><span class="h-meta">${meta}</span></span>
+        <span class="h-text"><span class="h-name">${esc(h.name)}</span><span class="h-meta">${habitMeta(h, k)}</span></span>
       </button>
       <button class="stamp${ui.stamped === h.id ? ' just' : ''}" data-stamp="${h.id}" ${future ? 'disabled' : ''}
-        aria-label="${esc(h.name)}: ${done ? 'tehty, poista leima' : `lisää leima (${c}/${h.target})`}">${stampSvg(h, k)}</button>
+        aria-label="${esc(h.name)}: ${label}">${stampSvg(h, k)}</button>
     </li>`;
   };
-  let html = on.map(row).join('');
-  if (off.length) html += `<li class="divider">Ei tälle päivälle</li>` + off.map(row).join('');
+  const daily = state.habits.filter(h => !weekly(h));
+  const groups = Object.entries(HABIT_PARTS).map(([part, label]) =>
+    [label, daily.filter(h => (h.part || 'koko') === part && scheduled(h, k))]);
+  groups.push(['Viikon tavoitteet', state.habits.filter(weekly)]);
+  groups.push(['Ei tälle päivälle', daily.filter(h => !scheduled(h, k))]);
+  let html = groups.filter(([, list]) => list.length).map(([label, list]) => {
+    const done = list.filter(h => isDone('habit', h, k)).length;
+    return `<li class="group"><span>${label}</span><span class="group-count">${done}/${list.length}</span></li>${list.map(row).join('')}`;
+  }).join('');
   if (!state.habits.length) html = `<li class="empty">Lisää ensimmäinen tapa, jota haluat seurata.</li>`;
   $('#habitList').innerHTML = html;
 }
@@ -266,39 +371,44 @@ function calendar(kind, item) {
 
 function statLine(s) {
   return `<dl class="stats">
-    <div><dt>Putki nyt</dt><dd>${s.streak}<small> pv</small></dd></div>
-    <div><dt>Paras putki</dt><dd>${s.best}<small> pv</small></dd></div>
-    <div><dt>30 päivää</dt><dd>${s.rate === null ? '–' : `${s.rate}<small> %</small>`}</dd></div>
+    <div><dt>Putki nyt</dt><dd>${s.streak}<small> ${s.unit}</small></dd></div>
+    <div><dt>Paras putki</dt><dd>${s.best}<small> ${s.unit}</small></dd></div>
+    <div><dt>${s.span}</dt><dd>${s.rate === null ? '–' : `${s.rate}<small> %</small>`}</dd></div>
   </dl>`;
 }
 
 const backBtn = `<button class="back" data-back aria-label="Takaisin päivään">‹ Päivä</button>`;
-const dateLabel = k => k === today() ? 'Tänään' : `${cap(DAYS_LONG[dow(fromKey(k))])} ${fromKey(k).getDate()}.${fromKey(k).getMonth() + 1}.`;
+const dateLabel = k => k === today() ? 'Tänään' : `${cap(DAYS_LONG[dow(fromKey(k))])} ${shortDate(k)}`;
 
 function renderOverview() {
   const d = fromKey(ui.date), start = addDays(d, -dow(d)), t = today();
   const keys = ALL_DAYS.map(i => keyOf(addDays(start, i)));
   let hit = 0, all = 0;
   const rows = (kind, list) => list.map(it => {
+    const isWeekly = kind === 'habit' && weekly(it);
+    if (isWeekly) { all += it.target; hit += Math.min(it.target, weekCount(it, keys[0])); }
     const cells = keys.map(k => {
-      if (scheduled(it, k) && k <= t) { all++; if (isDone(kind, it, k)) hit++; }
+      if (!isWeekly && scheduled(it, k) && k <= t) { all++; if (isDone(kind, it, k)) hit++; }
       return `<td>${miniStamp(kind, it, k)}</td>`;
     }).join('');
     return `<tr><th scope="row"><button class="row-link" data-open="${kind}" data-id="${it.id}">
-      <span aria-hidden="true">${kind === 'habit' ? esc(it.icon || '•') : '↻'}</span> ${esc(it.name)}</button></th>${cells}</tr>`;
+      <span aria-hidden="true">${kind === 'habit' ? esc(it.icon || '•') : '↻'}</span> <span class="row-name">${esc(it.name)}</span></button></th>${cells}</tr>`;
   }).join('');
-  const body = rows('habit', state.habits) + (state.routines.length
-    ? `<tr class="t-sep"><th colspan="8">Rutiinit</th></tr>${rows('routine', state.routines)}` : '');
+  const sep = label => `<tr class="t-sep"><th colspan="8">${label}</th></tr>`;
+  const daily = state.habits.filter(h => !weekly(h)), wk = state.habits.filter(weekly);
+  const body = rows('habit', daily)
+    + (wk.length ? sep('Viikon tavoitteet') + rows('habit', wk) : '')
+    + (state.routines.length ? sep('Rutiinit') + rows('routine', state.routines) : '');
 
-  const best = [...state.habits.map(h => ['habit', h]), ...state.routines.map(r => ['routine', r])]
-    .map(([kind, it]) => ({ it, s: stats(kind, it).streak })).sort((a, b) => b.s - a.s)[0];
+  const best = allItems().map(([kind, it]) => ({ it, s: stats(kind, it) }))
+    .filter(x => x.s.unit === 'pv').sort((a, b) => b.s.streak - a.s.streak)[0];
 
   $('#detail').innerHTML = `
     <div class="detail-head">${backBtn}
       <div><p class="d-kicker">Viikko ${isoWeek(d)}</p><h2>Viikkokatsaus</h2></div>
     </div>
     <p class="lede">${all ? `Tällä viikolla <strong>${hit}</strong> leimaa <strong>${all}</strong> mahdollisesta.` : 'Tälle viikolle ei ole vielä mitään merkittävää.'}
-      ${best && best.s > 1 ? `Pisin käynnissä oleva putki: ${esc(best.it.name)}, ${best.s} päivää.` : ''}</p>
+      ${best && best.s.streak > 1 ? `Pisin käynnissä oleva putki: ${esc(best.it.name)}, ${best.s.streak} päivää.` : ''}</p>
     <div class="table-wrap"><table class="week-table">
       <thead><tr><th></th>${keys.map((k, i) => `<th scope="col" class="${k === ui.date ? 'is-sel' : ''}">${DAYS[i]}<span>${fromKey(k).getDate()}</span></th>`).join('')}</tr></thead>
       <tbody>${body}</tbody>
@@ -306,21 +416,45 @@ function renderOverview() {
     <p class="legend"><span class="mini m-done"></span> tehty <span class="mini m-miss"></span> jäi väliin <span class="mini m-open"></span> tekemättä <span class="mini m-off"></span> ei aikataulussa</p>`;
 }
 
+function entriesBlock(h) {
+  const k = ui.date, future = k > today();
+  const list = [...(h.entries || [])].reverse();
+  return `<form class="entry-form" data-entry-form="${h.id}">
+      <label class="field"><span>Uusi merkintä, ${dateLabel(k).toLowerCase()}</span>
+        <input name="text" required maxlength="120" autocomplete="off" ${future ? 'disabled' : ''}></label>
+      <button class="btn btn-ink" type="submit" ${future ? 'disabled' : ''}>Lisää</button>
+    </form>
+    <h3 class="d-sub">${esc(h.listLabel || 'Merkinnät')}</h3>
+    ${list.length ? `<ul class="entries">${list.map(e => `<li>
+        <span class="e-date">${shortDate(e.date)}</span>
+        <span class="e-text">${esc(e.text)}</span>
+        <button class="e-del" data-del-entry="${e.id}" data-id="${h.id}" aria-label="Poista ${esc(e.text)}">×</button>
+      </li>`).join('')}</ul>` : '<p class="note">Lista on vielä tyhjä.</p>'}`;
+}
+
 function renderHabitDetail(h) {
-  const k = ui.date, c = count(h, k), future = k > today();
-  $('#detail').innerHTML = `
-    <div class="detail-head">${backBtn}
-      <span class="d-icon" aria-hidden="true">${esc(h.icon || '•')}</span>
-      <div><p class="d-kicker">${daysText(h.days)}${h.target > 1 ? ` · ${h.target} kertaa päivässä` : ''}</p><h2>${esc(h.name)}</h2></div>
-    </div>
+  const k = ui.date, future = k > today();
+  const c = count(h, k), dc = dayCount(h, k);
+  const kicker = weekly(h)
+    ? `Viikoittain${h.target > 1 ? ` · ${h.target} kertaa viikossa` : ''}`
+    : `${HABIT_PARTS[h.part || 'koko']} · ${daysText(h.days)}${h.target > 1 ? ` · ${h.target} kertaa päivässä` : ''}`;
+  const counter = h.list ? '' : `
     <div class="counter${c >= h.target ? ' is-done' : ''}">
-      <p class="counter-label">${dateLabel(k)}</p>
+      <p class="counter-label">${weekly(h) ? `Viikko ${isoWeek(fromKey(k))} · merkintä päivälle ${dateLabel(k).toLowerCase()}` : dateLabel(k)}</p>
       <div class="counter-row">
-        <button class="round" data-dec="${h.id}" ${c <= 0 || future ? 'disabled' : ''} aria-label="Vähennä">−</button>
+        <button class="round" data-dec="${h.id}" ${dc <= 0 || future ? 'disabled' : ''} aria-label="Vähennä">−</button>
         <p class="counter-num"><span>${c}</span><small>/ ${h.target}</small></p>
         <button class="round" data-inc="${h.id}" ${c >= h.target || future ? 'disabled' : ''} aria-label="Lisää">+</button>
       </div>
+    </div>`;
+  $('#detail').innerHTML = `
+    <div class="detail-head">${backBtn}
+      <span class="d-icon" aria-hidden="true">${esc(h.icon || '•')}</span>
+      <div><p class="d-kicker">${kicker}</p><h2>${esc(h.name)}</h2></div>
     </div>
+    ${h.note ? `<p class="h-note">${esc(h.note)}</p>` : ''}
+    ${counter}
+    ${h.list ? `<p class="counter-label list-status">Tällä viikolla ${Math.min(c, h.target)}/${h.target}</p>${entriesBlock(h)}` : ''}
     ${statLine(stats('habit', h))}
     <h3 class="d-sub">20 viikkoa</h3>
     ${calendar('habit', h)}
@@ -328,6 +462,7 @@ function renderHabitDetail(h) {
       <button class="btn" data-edit="habit" data-id="${h.id}">Muokkaa</button>
       <button class="btn btn-quiet" data-del="habit" data-id="${h.id}">Poista</button>
     </div>`;
+  if (ui.focusEntry) { ui.focusEntry = false; setTimeout(() => $('.entry-form input')?.focus(), 400); }
 }
 
 function renderRoutineDetail(r) {
@@ -373,8 +508,8 @@ function render() {
 /* ---------- Lomakkeet ---------- */
 const sheet = $('#sheet');
 
-function dayChips(days) {
-  return `<fieldset class="chips"><legend>Päivät</legend>
+function dayChips(days, hidden) {
+  return `<fieldset class="chips" id="dayChips" ${hidden ? 'hidden' : ''}><legend>Päivät</legend>
     ${DAYS.map((d, i) => `<label class="chip"><input type="checkbox" name="days" value="${i}" ${days.includes(i) ? 'checked' : ''}><span>${d}</span></label>`).join('')}
   </fieldset>`;
 }
@@ -383,36 +518,61 @@ function openEditor(kind, id) {
   const item = id ? findItem(kind, id) : null;
   const isHabit = kind === 'habit';
   const v = item || (isHabit
-    ? { name: '', icon: '', days: ALL_DAYS, target: 1 }
+    ? { name: '', icon: '', part: 'aamu', freq: 'day', days: ALL_DAYS, target: 1, note: '', list: false }
     : { name: '', part: 'aamu', days: ALL_DAYS, steps: [] });
+  const isWeek = isHabit && v.freq === 'week';
   sheet.innerHTML = `<form class="sheet-body" id="editForm">
     <h2>${item ? 'Muokkaa' : 'Uusi'} ${isHabit ? 'tapa' : 'rutiini'}</h2>
     <div class="field-row">
-      ${isHabit ? `<label class="field field-icon"><span>Kuvake</span><input name="icon" value="${esc(v.icon || '')}" maxlength="4" autocomplete="off" placeholder="🌱"></label>` : ''}
-      <label class="field"><span>Nimi</span><input name="name" value="${esc(v.name)}" required maxlength="60" autocomplete="off"></label>
+      ${isHabit ? `<label class="field field-icon"><span>Kuvake</span><input name="icon" value="${esc(v.icon || '')}" maxlength="4" autocomplete="off"></label>` : ''}
+      <label class="field"><span>Nimi</span><input name="name" value="${esc(v.name)}" required maxlength="80" autocomplete="off"></label>
     </div>
-    ${isHabit
-      ? `<label class="field field-narrow"><span>Kertaa päivässä</span><input name="target" type="number" min="1" max="30" value="${v.target}" inputmode="numeric"></label>`
-      : `<label class="field field-narrow"><span>Ajankohta</span><select name="part">
+    ${isHabit ? `
+      <label class="field"><span>Lisätieto</span><input name="note" value="${esc(v.note || '')}" maxlength="160" autocomplete="off"></label>
+      <div class="field-row">
+        <label class="field"><span>Toistuvuus</span><select name="freq" id="freqSel">
+          <option value="day" ${!isWeek ? 'selected' : ''}>Päivittäin</option>
+          <option value="week" ${isWeek ? 'selected' : ''}>Viikoittain</option>
+        </select></label>
+        <label class="field" id="partField" ${isWeek ? 'hidden' : ''}><span>Ajankohta</span><select name="part">
+          ${Object.entries(HABIT_PARTS).map(([key, label]) => `<option value="${key}" ${(v.part || 'koko') === key ? 'selected' : ''}>${label}</option>`).join('')}
+        </select></label>
+        <label class="field field-narrow"><span id="targetLabel">${isWeek ? 'Kertaa viikossa' : 'Kertaa päivässä'}</span><input name="target" type="number" min="1" max="30" value="${v.target}" inputmode="numeric"></label>
+      </div>
+      <label class="field-check"><input type="checkbox" name="list" ${v.list ? 'checked' : ''}><span>Pidä listaa merkinnöistä, esimerkiksi katsotuista elokuvista</span></label>`
+    : `<label class="field field-narrow"><span>Ajankohta</span><select name="part">
           ${Object.entries(PARTS).map(([key, label]) => `<option value="${key}" ${v.part === key ? 'selected' : ''}>${label}</option>`).join('')}
         </select></label>
         <label class="field"><span>Vaiheet, yksi per rivi</span><textarea name="steps" rows="6" required>${esc(v.steps.map(s => s.text).join('\n'))}</textarea></label>`}
-    ${dayChips(v.days)}
+    ${dayChips(v.days, isWeek)}
     <p class="form-error" id="formError" role="alert"></p>
     <div class="sheet-actions">
       <button type="button" class="btn btn-quiet" data-close>Peruuta</button>
       <button type="submit" class="btn btn-ink">Tallenna</button>
     </div>
   </form>`;
+  $('#freqSel')?.addEventListener('change', e => {
+    const wk = e.target.value === 'week';
+    $('#dayChips').hidden = wk;
+    $('#partField').hidden = wk;
+    $('#targetLabel').textContent = wk ? 'Kertaa viikossa' : 'Kertaa päivässä';
+  });
   $('#editForm').addEventListener('submit', e => {
     e.preventDefault();
     const f = new FormData(e.target);
-    const days = f.getAll('days').map(Number).sort();
     const name = String(f.get('name')).trim();
     if (!name) return;
+    const freq = isHabit ? String(f.get('freq')) : 'day';
+    const days = freq === 'week' ? ALL_DAYS : f.getAll('days').map(Number).sort();
     if (!days.length) { $('#formError').textContent = 'Valitse vähintään yksi päivä.'; return; }
     if (isHabit) {
-      const data = { name, icon: String(f.get('icon')).trim(), days, target: Math.max(1, Math.min(30, Number(f.get('target')) || 1)) };
+      const list = f.get('list') === 'on';
+      const data = {
+        name, icon: String(f.get('icon')).trim(), note: String(f.get('note')).trim(),
+        freq, part: freq === 'week' ? 'koko' : String(f.get('part')), days, list,
+        target: Math.max(1, Math.min(30, Number(f.get('target')) || 1)),
+      };
+      if (list) { data.entries = item?.entries || []; data.listLabel = item?.listLabel || 'Merkinnät'; }
       if (item) Object.assign(item, data);
       else { const h = { id: uid(), created: today(), ...data }; state.habits.push(h); ui.view = { kind, id: h.id }; }
     } else {
@@ -452,7 +612,7 @@ function openSettings() {
       const data = JSON.parse(await file.text());
       if (!Array.isArray(data.habits) || !Array.isArray(data.routines)) throw new Error();
       if (!confirm('Korvataanko nykyiset tiedot tuoduilla?')) return;
-      state = { habits: data.habits, routines: data.routines, log: data.log || {} };
+      state = { seed: SEED_VERSION, habits: data.habits, routines: data.routines, log: data.log || {} };
       save(); ui.view = null; sheet.close(); render();
     } catch { alert('Tiedostoa ei voitu lukea. Valitse Leimasta viety JSON-tiedosto.'); }
   });
@@ -469,6 +629,10 @@ function exportData() {
 }
 
 /* ---------- Tapahtumat ---------- */
+function openHabit(h, focusEntry = false) {
+  ui.view = { kind: 'habit', id: h.id }; ui.open = true; ui.focusEntry = focusEntry;
+}
+
 document.addEventListener('click', e => {
   const b = e.target.closest('button, [data-close]');
   if (!b) return;
@@ -477,17 +641,29 @@ document.addEventListener('click', e => {
 
   if ('stamp' in ds) {
     const h = findItem('habit', ds.stamp);
-    const c = count(h, k);
-    if (c >= h.target) setCount(h, k, h.target === 1 ? 0 : c);
-    else { setCount(h, k, c + 1); if (c + 1 >= h.target) ui.stamped = h.id; }
-    if (h.target > 1 && c >= h.target) { ui.view = { kind: 'habit', id: h.id }; ui.open = true; }
+    const c = count(h, k), dc = dayCount(h, k);
+    if (h.list) {
+      openHabit(h, true);
+    } else if (weekly(h)) {
+      if (dc > 0) setCount(h, k, dc - 1);
+      else if (c < h.target) { setCount(h, k, 1); if (c + 1 >= h.target) ui.stamped = h.id; }
+      else openHabit(h);
+    } else if (c >= h.target) {
+      if (h.target === 1) setCount(h, k, 0); else openHabit(h);
+    } else {
+      setCount(h, k, c + 1); if (c + 1 >= h.target) ui.stamped = h.id;
+    }
     render();
   } else if ('inc' in ds || 'dec' in ds) {
     const h = findItem('habit', ds.inc || ds.dec);
-    const c = count(h, k), n = c + ('inc' in ds ? 1 : -1);
-    setCount(h, k, n);
-    if (n >= h.target && c < h.target) ui.stamped = h.id;
+    const c = count(h, k), dc = dayCount(h, k);
+    setCount(h, k, dc + ('inc' in ds ? 1 : -1));
+    if ('inc' in ds && c + 1 >= h.target && c < h.target) ui.stamped = h.id;
     render();
+  } else if ('delEntry' in ds) {
+    const h = findItem('habit', ds.id);
+    h.entries = (h.entries || []).filter(x => x.id !== ds.delEntry);
+    save(); render();
   } else if ('step' in ds) {
     const r = findItem('routine', ds.id);
     const set = new Set(stepsDone(r, k));
@@ -542,6 +718,21 @@ document.addEventListener('click', e => {
   } else if ('close' in ds) {
     sheet.close();
   }
+});
+
+document.addEventListener('submit', e => {
+  const form = e.target.closest('[data-entry-form]');
+  if (!form) return;
+  e.preventDefault();
+  const h = findItem('habit', form.dataset.entryForm);
+  const text = String(new FormData(form).get('text')).trim();
+  if (!h || !text) return;
+  const wasDone = isDone('habit', h, ui.date);
+  (h.entries ||= []).push({ id: uid(), date: ui.date, text });
+  h.entries.sort((a, b) => a.date.localeCompare(b.date));
+  touchCreated(h, ui.date);
+  if (!wasDone && isDone('habit', h, ui.date)) ui.stamped = h.id;
+  save(); render();
 });
 
 sheet.addEventListener('click', e => { if (e.target === sheet) sheet.close(); });
