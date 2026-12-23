@@ -133,6 +133,9 @@ h1, h2, h3, p { margin: 0; }
   gap: 16px;
   padding: 18px var(--pad) 10px;
 }
+.date-block { min-width: 0; }
+.brand-row { display: flex; align-items: center; gap: 8px; margin-left: -4px; }
+.logo { width: 44px; height: 44px; flex: none; object-fit: contain; }
 .weekday { font-size: 15px; color: var(--muste-2); font-weight: 600; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
 h1 {
   font-family: var(--display);
