@@ -1,4 +1,4 @@
-﻿// Leima â€“ vÃ¤limuisti, jotta sovellus aukeaa myÃ¶s ilman verkkoa.
+// Leima – välimuisti, jotta sovellus aukeaa myös ilman verkkoa.
 const CACHE = 'leima-v5';
 const SHELL = [
   './', 'index.html', 'styles.css', 'icons.js', 'app.js', 'manifest.webmanifest',
@@ -16,8 +16,8 @@ self.addEventListener('activate', e => {
   self.clients.claim();
 });
 
-// Omat tiedostot: verkko ensin, jotta pÃ¤ivitykset nÃ¤kyvÃ¤t heti; vÃ¤limuisti ilman verkkoa.
-// Fontit: vÃ¤limuisti ensin.
+// Omat tiedostot: verkko ensin, jotta päivitykset näkyvät heti; välimuisti ilman verkkoa.
+// Fontit: välimuisti ensin.
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const own = new URL(e.request.url).origin === self.location.origin;
