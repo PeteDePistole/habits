@@ -51,31 +51,31 @@ function seedHabits() {
   const w = (name, icon, extra = {}) =>
     ({ id: uid(), name, icon, part: 'koko', freq: 'week', days: ALL_DAYS, target: 1, created: t, ...extra });
   return [
-    d('Herätys klo 2.30–3.00', '⏰', 'aamu'),
-    d('Punnitus', '⚖️', 'aamu'),
-    d('Nesteytys', '💧', 'aamu'),
-    d('Kahvi', '☕', 'aamu'),
-    d('Liikunta', '🏃', 'aamu'),
-    d('Venyttely', '🧘', 'aamu'),
-    d('Podcast-äänitys', '🎙️', 'aamu'),
-    d('Kuituvanukas', '🥣', 'aamu'),
-    d('Hillitty aamupala', '🍳', 'aamu', { note: 'Treenipäivänä n. 60 g hiilaria, pieni aamupala.' }),
-    d('Kasvojen hoito', '🧴', 'aamu'),
-    d('Ei jälkiruokaa lounaan jälkeen', '🍰', 'paiva'),
-    d('Vitamiinit', '💊', 'paiva'),
-    d('EI RAVINTOA KLO 18 JÄLKEEN!', '🌙', 'ilta'),
-    d('Ei sokeria, pl. treenihiilarit', '🍬', 'koko'),
-    d('3 ateriaikkunaa päivän aikana', '🍽️', 'koko'),
-    d('Kodin ylläpitotyöt', '🏠', 'koko'),
-    d('Syö 500–600 kcal alle päivän kulutuksen', '🔥', 'koko'),
-    d('TARKKA RUOKAVALIO!', '🥗', 'koko'),
-    d('💩?', '🚽', 'koko'),
-    d('Voimatreeni', '🏋️', 'koko', { days: [1, 3, 5] }),
-    w('Paasto vähintään 12–16 h', '⏳'),
-    w('Viikon elokuva/sarja', '🎬', { list: true, listLabel: 'Katsotut', entries: [] }),
-    w('Viikon kirja', '📚', { list: true, listLabel: 'Luetut ja kuunnellut', entries: [] }),
-    w('Kylmäaltistus', '🧊'),
-    w('Sauna', '🧖'),
+    d('Herätys klo 2.30–3.00', 'heratys', 'aamu'),
+    d('Punnitus', 'vaaka', 'aamu'),
+    d('Nesteytys', 'pisara', 'aamu'),
+    d('Kahvi', 'kahvi', 'aamu'),
+    d('Liikunta', 'lenkkari', 'aamu'),
+    d('Venyttely', 'lootus', 'aamu'),
+    d('Podcast-äänitys', 'mikki', 'aamu'),
+    d('Kuituvanukas', 'kulho', 'aamu'),
+    d('Hillitty aamupala', 'muna', 'aamu', { note: 'Treenipäivänä n. 60 g hiilaria, pieni aamupala.' }),
+    d('Kasvojen hoito', 'pullo', 'aamu'),
+    d('Ei jälkiruokaa lounaan jälkeen', 'kakku', 'paiva'),
+    d('Vitamiinit', 'pilleri', 'paiva'),
+    d('EI RAVINTOA KLO 18 JÄLKEEN!', 'kuu', 'ilta'),
+    d('Ei sokeria, pl. treenihiilarit', 'karkki', 'koko'),
+    d('3 ateriaikkunaa päivän aikana', 'lautanen', 'koko'),
+    d('Kodin ylläpitotyöt', 'koti', 'koko'),
+    d('Syö 500–600 kcal alle päivän kulutuksen', 'liekki', 'koko'),
+    d('TARKKA RUOKAVALIO!', 'lehti', 'koko'),
+    d('💩?', 'rulla', 'koko'),
+    d('Voimatreeni', 'paino', 'koko', { days: [1, 3, 5] }),
+    w('Paasto vähintään 12–16 h', 'tiimalasi'),
+    w('Viikon elokuva/sarja', 'elokuva', { list: true, listLabel: 'Katsotut', entries: [] }),
+    w('Viikon kirja', 'kirja', { list: true, listLabel: 'Luetut ja kuunnellut', entries: [] }),
+    w('Kylmäaltistus', 'lumi'),
+    w('Sauna', 'sauna'),
   ];
 }
 
@@ -99,12 +99,20 @@ function migrate(s) {
   return s;
 }
 
+// Emojikuvakkeet piirretyiksi; rutiinit saavat oman kuvakkeen.
+function normalizeIcons(s) {
+  for (const h of s.habits) if (EMOJI_ICON[h.icon]) h.icon = EMOJI_ICON[h.icon];
+  for (const r of s.routines) { if (EMOJI_ICON[r.icon]) r.icon = EMOJI_ICON[r.icon]; r.icon ||= 'kierto'; }
+  return s;
+}
+
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(KEY));
     if (s && Array.isArray(s.habits) && Array.isArray(s.routines)) {
       s.log ||= {};
       migrate(s);
+      normalizeIcons(s);
       localStorage.setItem(KEY, JSON.stringify(s));
       return s;
     }
@@ -305,7 +313,7 @@ function renderHabits() {
     const label = h.list ? 'lisää merkintä' : done ? 'tehty, poista leima' : `lisää leima (${c}/${h.target})`;
     return `<li class="habit${done ? ' is-done' : ''}${sel ? ' is-sel' : ''}${scheduled(h, k) ? '' : ' is-off'}">
       <button class="habit-main" data-open="habit" data-id="${h.id}">
-        <span class="h-icon" aria-hidden="true">${esc(h.icon || '•')}</span>
+        <span class="h-icon" aria-hidden="true">${iconSvg(h.icon)}</span>
         <span class="h-text"><span class="h-name">${esc(h.name)}</span><span class="h-meta">${habitMeta(h, k)}</span></span>
       </button>
       <button class="stamp${ui.stamped === h.id ? ' just' : ''}" data-stamp="${h.id}" ${future ? 'disabled' : ''}
@@ -336,6 +344,7 @@ function renderRoutines() {
     const segs = r.steps.map(s => `<span class="seg${d.includes(s.id) ? ' on' : ''}"></span>`).join('');
     return `<li class="routine${done ? ' is-done' : ''}${sel ? ' is-sel' : ''}${scheduled(r, k) ? '' : ' is-off'}">
       <button class="routine-main" data-open="routine" data-id="${r.id}">
+        <span class="r-icon" aria-hidden="true">${iconSvg(r.icon || 'kierto')}</span>
         <span class="r-part">${PARTS[r.part] || ''}</span>
         <span class="r-name">${esc(r.name)}</span>
         <span class="r-meta">${done ? 'Valmis' : `${d.filter(id => r.steps.some(s => s.id === id)).length}/${r.steps.length} vaihetta`}${scheduled(r, k) ? '' : ' · ei tälle päivälle'}</span>
@@ -392,7 +401,7 @@ function renderOverview() {
       return `<td>${miniStamp(kind, it, k)}</td>`;
     }).join('');
     return `<tr><th scope="row"><button class="row-link" data-open="${kind}" data-id="${it.id}">
-      <span aria-hidden="true">${kind === 'habit' ? esc(it.icon || '•') : '↻'}</span> <span class="row-name">${esc(it.name)}</span></button></th>${cells}</tr>`;
+      <span class="row-icon" aria-hidden="true">${iconSvg(it.icon || (kind === 'routine' ? 'kierto' : ''))}</span> <span class="row-name">${esc(it.name)}</span></button></th>${cells}</tr>`;
   }).join('');
   const sep = label => `<tr class="t-sep"><th colspan="8">${label}</th></tr>`;
   const daily = state.habits.filter(h => !weekly(h)), wk = state.habits.filter(weekly);
@@ -449,7 +458,7 @@ function renderHabitDetail(h) {
     </div>`;
   $('#detail').innerHTML = `
     <div class="detail-head">${backBtn}
-      <span class="d-icon" aria-hidden="true">${esc(h.icon || '•')}</span>
+      <span class="d-icon" aria-hidden="true">${iconSvg(h.icon)}</span>
       <div><p class="d-kicker">${kicker}</p><h2>${esc(h.name)}</h2></div>
     </div>
     ${h.note ? `<p class="h-note">${esc(h.note)}</p>` : ''}
@@ -470,6 +479,7 @@ function renderRoutineDetail(r) {
   const n = r.steps.filter(s => d.includes(s.id)).length;
   $('#detail').innerHTML = `
     <div class="detail-head">${backBtn}
+      <span class="d-icon" aria-hidden="true">${iconSvg(r.icon || 'kierto')}</span>
       <div><p class="d-kicker">${PARTS[r.part] || ''} · ${daysText(r.days)}</p><h2>${esc(r.name)}</h2></div>
       ${done ? `<span class="big-stamp${ui.stamped === r.id ? ' just' : ''}" aria-label="Valmis">Valmis</span>` : ''}
     </div>
@@ -514,6 +524,16 @@ function dayChips(days, hidden) {
   </fieldset>`;
 }
 
+function iconPicker(current) {
+  const keys = Object.keys(ICONS);
+  const extra = current && !ICONS[current] ? [current] : [];
+  return `<fieldset class="icon-pick"><legend>Kuvake</legend><div class="icon-grid">
+    ${[...extra, ...keys].map(key => `<label title="${esc(ICONS[key]?.[0] || 'Nykyinen')}">
+      <input type="radio" name="icon" value="${esc(key)}" ${key === current ? 'checked' : ''} aria-label="${esc(ICONS[key]?.[0] || 'Nykyinen kuvake')}">
+      <span>${iconSvg(key)}</span></label>`).join('')}
+  </div></fieldset>`;
+}
+
 function openEditor(kind, id) {
   const item = id ? findItem(kind, id) : null;
   const isHabit = kind === 'habit';
@@ -523,10 +543,8 @@ function openEditor(kind, id) {
   const isWeek = isHabit && v.freq === 'week';
   sheet.innerHTML = `<form class="sheet-body" id="editForm">
     <h2>${item ? 'Muokkaa' : 'Uusi'} ${isHabit ? 'tapa' : 'rutiini'}</h2>
-    <div class="field-row">
-      ${isHabit ? `<label class="field field-icon"><span>Kuvake</span><input name="icon" value="${esc(v.icon || '')}" maxlength="4" autocomplete="off"></label>` : ''}
-      <label class="field"><span>Nimi</span><input name="name" value="${esc(v.name)}" required maxlength="80" autocomplete="off"></label>
-    </div>
+    <label class="field"><span>Nimi</span><input name="name" value="${esc(v.name)}" required maxlength="80" autocomplete="off"></label>
+    ${iconPicker(v.icon || (isHabit ? 'tahti' : 'kierto'))}
     ${isHabit ? `
       <label class="field"><span>Lisätieto</span><input name="note" value="${esc(v.note || '')}" maxlength="160" autocomplete="off"></label>
       <div class="field-row">
@@ -568,7 +586,7 @@ function openEditor(kind, id) {
     if (isHabit) {
       const list = f.get('list') === 'on';
       const data = {
-        name, icon: String(f.get('icon')).trim(), note: String(f.get('note')).trim(),
+        name, icon: String(f.get('icon') || 'tahti'), note: String(f.get('note')).trim(),
         freq, part: freq === 'week' ? 'koko' : String(f.get('part')), days, list,
         target: Math.max(1, Math.min(30, Number(f.get('target')) || 1)),
       };
@@ -583,7 +601,7 @@ function openEditor(kind, id) {
         const i = old.findIndex(s => s.text === text);
         return i >= 0 ? old.splice(i, 1)[0] : { id: uid(), text };
       });
-      const data = { name, part: String(f.get('part')), days, steps };
+      const data = { name, icon: String(f.get('icon') || 'kierto'), part: String(f.get('part')), days, steps };
       if (item) Object.assign(item, data);
       else { const r = { id: uid(), created: today(), ...data }; state.routines.push(r); ui.view = { kind, id: r.id }; }
     }
@@ -593,10 +611,36 @@ function openEditor(kind, id) {
   if (!item) setTimeout(() => sheet.querySelector('input[name="name"]').focus(), 50);
 }
 
+/* ---------- Teema ---------- */
+const THEME_KEY = 'leima.theme';
+const THEMES = [['auto', 'Laitteen mukaan'], ['light', 'Vaalea'], ['dark', 'Tumma']];
+const THEME_BG = { light: '#F3EBDD', dark: '#15171C' };
+function getTheme() {
+  try { const t = localStorage.getItem(THEME_KEY); return t === 'light' || t === 'dark' ? t : 'auto'; } catch { return 'auto'; }
+}
+function applyTheme() {
+  const t = getTheme(), root = document.documentElement;
+  if (t === 'auto') delete root.dataset.theme; else root.dataset.theme = t;
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => {
+    const own = m.media.includes('dark') ? THEME_BG.dark : THEME_BG.light;
+    m.content = t === 'auto' ? own : THEME_BG[t];
+  });
+}
+function setTheme(t) {
+  try { if (t === 'auto') localStorage.removeItem(THEME_KEY); else localStorage.setItem(THEME_KEY, t); } catch { /* yksityinen selaus */ }
+  applyTheme();
+}
+applyTheme();
+
 function openSettings() {
   sheet.innerHTML = `<div class="sheet-body">
     <h2>Asetukset</h2>
     <p class="note">Tiedot tallentuvat vain tälle laitteelle. Ota varmuuskopio ennen kuin tyhjennät Safarin tiedot.</p>
+    <div class="field"><span id="themeLabel">Ulkoasu</span>
+      <div class="seg-ctl" role="radiogroup" aria-labelledby="themeLabel">
+        ${THEMES.map(([v, l]) => `<label><input type="radio" name="theme" value="${v}" ${getTheme() === v ? 'checked' : ''}><span>${l}</span></label>`).join('')}
+      </div>
+    </div>
     <div class="settings-list">
       <button class="btn" data-export>Vie tiedot tiedostoon</button>
       <label class="btn file-btn">Tuo tiedot tiedostosta<input type="file" accept="application/json,.json" id="importFile"></label>
@@ -605,6 +649,7 @@ function openSettings() {
     <p class="note">Koko näytön sovellukseksi: Safari → Jaa → Lisää Koti-valikkoon.</p>
     <div class="sheet-actions"><button type="button" class="btn btn-ink" data-close>Valmis</button></div>
   </div>`;
+  sheet.querySelectorAll('input[name="theme"]').forEach(r => r.addEventListener('change', () => setTheme(r.value)));
   $('#importFile').addEventListener('change', async e => {
     const file = e.target.files[0];
     if (!file) return;
@@ -612,7 +657,7 @@ function openSettings() {
       const data = JSON.parse(await file.text());
       if (!Array.isArray(data.habits) || !Array.isArray(data.routines)) throw new Error();
       if (!confirm('Korvataanko nykyiset tiedot tuoduilla?')) return;
-      state = { seed: SEED_VERSION, habits: data.habits, routines: data.routines, log: data.log || {} };
+      state = normalizeIcons({ seed: SEED_VERSION, habits: data.habits, routines: data.routines, log: data.log || {} });
       save(); ui.view = null; sheet.close(); render();
     } catch { alert('Tiedostoa ei voitu lukea. Valitse Leimasta viety JSON-tiedosto.'); }
   });

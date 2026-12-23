@@ -1,0 +1,91 @@
+'use strict';
+/* Leiman kuvakkeet: 24 × 24 -ruudukko, musteviiva ja leimavärinen sävytys (.t). */
+
+const ICONS = {
+  heratys: ['Herätyskello',
+    '<circle class="t" cx="12" cy="13" r="7"/><circle cx="12" cy="13" r="7"/><path d="M12 9.5V13l2.5 1.5M4 7.5l3.2-3.2M20 7.5l-3.2-3.2M7.6 19.2 6 21M16.4 19.2 18 21"/>'],
+  vaaka: ['Vaaka',
+    '<rect class="t" x="4" y="4" width="16" height="16" rx="4"/><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 11a4 4 0 0 1 8 0zM12 11l1.6-2.1M7 17h.01M17 17h.01"/>'],
+  pisara: ['Pisara',
+    '<path class="t" d="M12 3.5c-3 4-5.5 7-5.5 10.5a5.5 5.5 0 0 0 11 0C17.5 10.5 15 7.5 12 3.5z"/><path d="M12 3.5c-3 4-5.5 7-5.5 10.5a5.5 5.5 0 0 0 11 0C17.5 10.5 15 7.5 12 3.5z"/><path d="M9.3 14.3a2.8 2.8 0 0 0 2.4 2.6"/>'],
+  kahvi: ['Kahvikuppi',
+    '<path class="t" d="M5 10h11v4a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M5 10h11v4a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 11h1.5a2.5 2.5 0 0 1 0 5H16M8.5 3.5c-.9 1 .9 2.2 0 3.3M12.5 3.5c-.9 1 .9 2.2 0 3.3M4 21.5h13"/>'],
+  lenkkari: ['Juoksukenkä',
+    '<path class="t" d="M3 8.5h3.6c.4 1.5 1.5 2.3 3 2.3l1.3-1.3 4.3 3.5c1 .8 2.2 1.3 3.5 1.4 1.4.1 2.3 1.1 2.3 2.4V19H3z"/><path d="M3 8.5h3.6c.4 1.5 1.5 2.3 3 2.3l1.3-1.3 4.3 3.5c1 .8 2.2 1.3 3.5 1.4 1.4.1 2.3 1.1 2.3 2.4V19H3zM3 16.2h18M10.6 13l1.2-1.1M13 14.8l1.2-1.1"/>'],
+  lootus: ['Venyttely',
+    '<path class="t" d="M12 4.5c-2.3 2.6-2.8 6 0 10 2.8-4 2.3-7.4 0-10z"/><path d="M12 4.5c-2.3 2.6-2.8 6 0 10 2.8-4 2.3-7.4 0-10zM12 14.5c-3.4-.2-6.6-2-7.6-5.4 3.3-.1 6 1.7 7.6 5.4zM12 14.5c3.4-.2 6.6-2 7.6-5.4-3.3-.1-6 1.7-7.6 5.4zM4.5 17.5c4.6 2 10.4 2 15 0"/>'],
+  mikki: ['Mikrofoni',
+    '<rect class="t" x="9" y="3" width="6" height="11" rx="3"/><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6M9 7h2M9 10h2"/>'],
+  kulho: ['Kulho',
+    '<path class="t" d="M3.5 11.5h17a8.5 7.5 0 0 1-17 0z"/><path d="M3.5 11.5h17a8.5 7.5 0 0 1-17 0zM9 20.5h6M14 11.5l5.5-7"/>'],
+  muna: ['Paistettu muna',
+    '<path d="M12 4.5c3 0 4 1.8 5.6 2.6S21 9.6 20 13.2s-3.6 6-7.2 6.4S5 18.2 4.3 14.6 4.6 8.6 7 6.6s2.4-2.1 5-2.1z"/><circle class="t" cx="11.5" cy="12.5" r="3"/><circle cx="11.5" cy="12.5" r="3"/>'],
+  pullo: ['Voidepullo',
+    '<rect class="t" x="7" y="10" width="10" height="11" rx="2.5"/><rect x="7" y="10" width="10" height="11" rx="2.5"/><path d="M10 10V7.5h4V10M12 7.5V4.5h3.5v1.2M10 14.5h4"/>'],
+  kakku: ['Kakkupala',
+    '<path class="t" d="M4 14.5 20 10v4L4 17.5z"/><path d="M4 19.5h16V10L4 14.5zM4 17.5h16"/><circle class="t" cx="16.5" cy="8.3" r="1.6"/><circle cx="16.5" cy="8.3" r="1.6"/>'],
+  pilleri: ['Kapseli',
+    '<g transform="rotate(-45 12 12)"><path class="t" d="M12 8.5H7.5a3.5 3.5 0 0 0 0 7H12z"/><rect x="3.5" y="8.5" width="17" height="7" rx="3.5"/><path d="M12 8.5v7"/></g>'],
+  kuu: ['Kuu',
+    '<path class="t" d="M19 14.5A7.5 7.5 0 1 1 9.5 5a6 6 0 0 0 9.5 9.5z"/><path d="M19 14.5A7.5 7.5 0 1 1 9.5 5a6 6 0 0 0 9.5 9.5zM17 3.5v3M15.5 5h3"/>'],
+  karkki: ['Karkki',
+    '<circle class="t" cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="4"/><path d="M8.2 10.6 4 8.3v7.4l4.2-2.3M15.8 10.6 20 8.3v7.4l-4.2-2.3M10.6 9.2l2.8 5.6"/>'],
+  lautanen: ['Lautanen',
+    '<circle class="t" cx="12" cy="12" r="3.3"/><circle cx="12" cy="12" r="5.5"/><circle cx="12" cy="12" r="3.3"/><path d="M2.8 4v4.2a1.2 1.2 0 0 0 2.4 0V4M4 9.4V20M21 4c-1.6 1-2.2 3-2.2 6.2H21V20"/>'],
+  koti: ['Koti',
+    '<path class="t" d="M6 10.2 12 5l6 5.2V20H6z"/><path d="M3.5 11.5 12 4l8.5 7.5M6 9.6V20h12V9.6M10 20v-5h4v5"/>'],
+  liekki: ['Liekki',
+    '<path d="M12 21a6 6 0 0 0 6-6c0-4.5-3.5-6.5-4.5-11-2 1.8-3 4-3 6.5-1-.5-1.8-1.5-2-2.5C7 9.5 6 11.8 6 15a6 6 0 0 0 6 6z"/><path class="t" d="M12 21a2.8 2.8 0 0 0 2.8-2.8c0-2-1.5-3-2.3-5-1.3 1.2-3.3 2.8-3.3 5A2.8 2.8 0 0 0 12 21z"/><path d="M12 21a2.8 2.8 0 0 0 2.8-2.8c0-2-1.5-3-2.3-5-1.3 1.2-3.3 2.8-3.3 5A2.8 2.8 0 0 0 12 21z"/>'],
+  lehti: ['Lehti',
+    '<path class="t" d="M5 19C5 10 10 5 19.5 4.5 19.5 14 14 19 5 19z"/><path d="M5 19C5 10 10 5 19.5 4.5 19.5 14 14 19 5 19zM5 19l9.5-9.5M9.2 14.8h4M11.8 12.2V8.6"/>'],
+  rulla: ['Paperirulla',
+    '<circle class="t" cx="8.5" cy="9" r="5.5"/><path d="M8.5 3.5H15a5.5 5.5 0 0 1 5.5 5.5v11.5h-6v-6H8.5"/><circle cx="8.5" cy="9" r="5.5"/><circle cx="8.5" cy="9" r="1.8"/><path d="M14.5 17.5h6"/>'],
+  paino: ['Käsipaino',
+    '<rect class="t" x="4.5" y="7" width="3" height="10" rx="1"/><rect class="t" x="16.5" y="7" width="3" height="10" rx="1"/><rect x="4.5" y="7" width="3" height="10" rx="1"/><rect x="16.5" y="7" width="3" height="10" rx="1"/><path d="M7.5 12h9M2.5 9.5v5M21.5 9.5v5"/>'],
+  tiimalasi: ['Tiimalasi',
+    '<path class="t" d="M9 20.5c0-2 3-3.4 3-3.4s3 1.4 3 3.4zM9.4 7.5h5.2L12 10.4z"/><path d="M6 3.5h12M6 20.5h12M7.5 3.5c0 4 4.5 6 4.5 8.5s-4.5 4.5-4.5 8.5M16.5 3.5c0 4-4.5 6-4.5 8.5s4.5 4.5 4.5 8.5"/>'],
+  elokuva: ['Elokuva',
+    '<rect class="t" x="3.5" y="10" width="17" height="10.5" rx="1.5"/><rect x="3.5" y="10" width="17" height="10.5" rx="1.5"/><path d="M3.6 9.8 3 6.4l16.3-2.8.6 3.4zM7.2 5.7l2.3 3.1M11.8 4.9l2.3 3.1M16.3 4.1l2.3 3.1"/>'],
+  kirja: ['Kirja',
+    '<path class="t" d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5z"/><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5c-3.5-.5-6.5 0-8.5 1.5zM12 6.5v13"/>'],
+  lumi: ['Lumihiutale',
+    '<circle class="t" cx="12" cy="12" r="2.6"/>' + [0, 60, 120, 180, 240, 300].map(a =>
+      `<path transform="rotate(${a} 12 12)" d="M12 9.4V3M9.8 4.6 12 6.6l2.2-2"/>`).join('')],
+  sauna: ['Saunakiulu',
+    '<path class="t" d="M5 11h11l-1.3 8.2a1.5 1.5 0 0 1-1.5 1.3H7.8a1.5 1.5 0 0 1-1.5-1.3z"/><path d="M5 11h11l-1.3 8.2a1.5 1.5 0 0 1-1.5 1.3H7.8a1.5 1.5 0 0 1-1.5-1.3zM5.7 14.6h9.6M13 15.5l6.5-8M19.5 7.5l1.2 1M8 8.5c-1-.9 1-2 0-3s1-2 0-2.5M11.5 8.5c-1-.9 1-2 0-3s1-2 0-2.5"/>'],
+  tahti: ['Tähti',
+    '<path class="t" d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>'],
+  sydan: ['Sydän',
+    '<path class="t" d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>'],
+  aurinko: ['Aurinko',
+    '<circle class="t" cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>'],
+  uni: ['Sänky',
+    '<path class="t" d="M11 9h7.5a2.5 2.5 0 0 1 2.5 2.5V14H11z"/><path d="M3 6.5V19M3 14h18v5M21 14v-2.5A2.5 2.5 0 0 0 18.5 9H11v5"/><rect x="5" y="10" width="4" height="3" rx="1.5"/>'],
+  kyna: ['Kynä',
+    '<path class="t" d="m15.5 4.5 4 4L9 19l-5 1 1-5z"/><path d="m15.5 4.5 4 4L9 19l-5 1 1-5zM13.5 6.5l4 4"/>'],
+  nuotti: ['Nuotti',
+    '<circle class="t" cx="7" cy="18" r="2.2"/><circle class="t" cx="17" cy="16" r="2.2"/><circle cx="7" cy="18" r="2.2"/><circle cx="17" cy="16" r="2.2"/><path d="M9.2 18V6.5l10-2.2V16M9.2 9.7l10-2.2"/>'],
+  puhelin: ['Puhelin',
+    '<rect class="t" x="7" y="3" width="10" height="18" rx="2.5"/><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/>'],
+  kirjoitus: ['Muistikirja',
+    '<rect class="t" x="5" y="3.5" width="14" height="17" rx="2"/><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 3.5v17M11.5 8h4.5M11.5 11.5h4.5"/>'],
+  kierto: ['Rutiini',
+    '<circle class="t" cx="12" cy="12" r="7.5"/><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.3v4.2h-4.2"/>'],
+};
+
+// Aiemmin käytetyt emojit vastaaviksi kuvakkeiksi.
+const EMOJI_ICON = {
+  '⏰': 'heratys', '⚖️': 'vaaka', '⚖': 'vaaka', '💧': 'pisara', '☕': 'kahvi', '🏃': 'lenkkari',
+  '🧘': 'lootus', '🎙️': 'mikki', '🎙': 'mikki', '🥣': 'kulho', '🍳': 'muna', '🧴': 'pullo',
+  '🍰': 'kakku', '💊': 'pilleri', '🌙': 'kuu', '🍬': 'karkki', '🍽️': 'lautanen', '🍽': 'lautanen',
+  '🏠': 'koti', '🔥': 'liekki', '🥗': 'lehti', '🚽': 'rulla', '🏋️': 'paino', '🏋': 'paino',
+  '⏳': 'tiimalasi', '🎬': 'elokuva', '📚': 'kirja', '📖': 'kirja', '🧊': 'lumi', '🧖': 'sauna',
+  '⭐': 'tahti', '❤️': 'sydan', '☀️': 'aurinko', '🛏️': 'uni', '✏️': 'kyna', '🎵': 'nuotti', '📱': 'puhelin', '📝': 'kirjoitus',
+};
+
+function iconSvg(key, cls = 'ico') {
+  const ic = ICONS[key];
+  if (ic) return `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${ic[1]}</svg>`;
+  if (key) return `<span class="emo">${String(key).replace(/[&<>"']/g, '')}</span>`;
+  return `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS.tahti[1]}</svg>`;
+}
