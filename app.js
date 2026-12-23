@@ -510,9 +510,21 @@ function renderDetail() {
   $('#app').classList.toggle('detail-open', ui.open);
 }
 
+// Piirto korvaa listat; vierityskohta ja fokus palautetaan, ettei lista hyppää alkuun.
 function render() {
+  const list = $('.today-scroll'), detail = $('#detail');
+  const listTop = list.scrollTop, detailTop = detail.scrollTop;
+  const view = JSON.stringify(ui.view);
+  const a = document.activeElement;
+  const focusSel = a && a !== document.body && a.closest('#app')
+    ? ['stamp', 'open', 'day', 'step', 'inc', 'dec'].map(k => k in a.dataset ? `[data-${k}="${CSS.escape(a.dataset[k])}"]${a.dataset.id ? `[data-id="${CSS.escape(a.dataset.id)}"]` : ''}` : null).find(Boolean)
+    : null;
   renderHeader(); renderHabits(); renderRoutines(); renderDetail();
   ui.stamped = null;
+  list.scrollTop = listTop;
+  if (render.lastView === view) detail.scrollTop = detailTop;
+  render.lastView = view;
+  if (focusSel) $(focusSel)?.focus({ preventScroll: true });
 }
 
 /* ---------- Lomakkeet ---------- */
@@ -796,6 +808,11 @@ function checkDayChange() {
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkDayChange(); });
 setInterval(checkDayChange, 60000);
+
+// iOS ohittaa user-scalable-asetuksen Safarissa: nipistyszoomaus estetään erikseen.
+// Tuplanapautuksen zoomin estää CSS:n touch-action, joten nopeat peräkkäiset leimat toimivat.
+for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
+document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 
 document.documentElement.classList.toggle('reduce-motion', reduceMotion());
 render();
