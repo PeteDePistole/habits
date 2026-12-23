@@ -521,8 +521,14 @@ function render() {
     : null;
   renderHeader(); renderHabits(); renderRoutines(); renderDetail();
   ui.stamped = null;
-  list.scrollTop = listTop;
-  if (render.lastView === view) detail.scrollTop = detailTop;
+  const sameView = render.lastView === view;
+  const restore = () => {
+    if (list.scrollTop !== listTop) list.scrollTop = listTop;
+    if (sameView && detail.scrollTop !== detailTop) detail.scrollTop = detailTop;
+  };
+  restore();
+  // Safari voi siirtää vierityskohtaa vielä asettelun jälkeen: palautetaan seuraavassa ruudussa uudelleen.
+  requestAnimationFrame(restore);
   render.lastView = view;
   if (focusSel) $(focusSel)?.focus({ preventScroll: true });
 }

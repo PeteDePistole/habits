@@ -1,5 +1,5 @@
 // Leima – välimuisti, jotta sovellus aukeaa myös ilman verkkoa.
-const CACHE = 'leima-v5';
+const CACHE = 'leima-v6';
 const SHELL = [
   './', 'index.html', 'styles.css', 'icons.js', 'app.js', 'manifest.webmanifest',
   'icons/logo.png', 'icons/icon-32.png', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
@@ -25,7 +25,8 @@ self.addEventListener('fetch', e => {
     const hit = await cache.match(e.request, { ignoreSearch: own });
     if (!own && hit) return hit;
     try {
-      const res = await fetch(e.request);
+      // omat tiedostot tarkistetaan aina palvelimelta, ettei selaimen HTTP-välimuisti anna vanhaa versiota
+      const res = await fetch(e.request, own ? { cache: 'no-cache' } : undefined);
       if (res.ok || res.type === 'opaque') cache.put(e.request, res.clone());
       return res;
     } catch (err) {
