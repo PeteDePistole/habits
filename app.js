@@ -463,8 +463,6 @@ function renderOverview() {
     </div>
     <p class="lede">${all ? `Tällä viikolla <strong>${hit}</strong> leimaa <strong>${all}</strong> mahdollisesta.` : 'Tälle viikolle ei ole vielä mitään merkittävää.'}
       ${best && best.s.streak > 1 ? `Pisin käynnissä oleva putki: ${esc(best.it.name)}, ${best.s.streak} päivää.` : ''}</p>
-    <p class="note diag">Näyttötiedot: ${viewportInfo()}</p>
-    <button class="link-btn" data-settings>Asetukset ja varmuuskopio</button>
     <div class="table-wrap"><table class="week-table">
       <thead><tr><th></th>${keys.map((k, i) => `<th scope="col" class="${k === ui.date ? 'is-sel' : ''}">${DAYS[i]}<span>${fromKey(k).getDate()}</span></th>`).join('')}</tr></thead>
       <tbody>${body}</tbody>
@@ -868,16 +866,8 @@ setInterval(checkDayChange, 60000);
 for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
 document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 
-// Koti-valikosta avattuna iOS raportoi toisinaan ikkunan näyttöä matalammaksi
-// (esim. avaamisen tai kääntämisen jälkeen), jolloin alareunaan jää tyhjä kaista.
-// Silloin sovellus venytetään näytön koko korkeuteen.
+// Näyttötiedot asetuksiin vianetsintää varten.
 const standalone = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
-function screenFor(w) {
-  const a = screen.width, b = screen.height;
-  if (Math.abs(w - a) <= 1) return b;
-  if (Math.abs(w - b) <= 1) return a;
-  return 0;
-}
 // Mittari: piilotettu elementti, jolla luetaan CSS:n näkemät korkeudet ja reunat.
 const probe = document.createElement('div');
 probe.setAttribute('aria-hidden', 'true');
@@ -893,23 +883,13 @@ function safeAreas() {
   const cs = getComputedStyle(probe);
   return ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'].map(p => Math.round(parseFloat(cs[p]) || 0));
 }
-function fitViewport() {
-  const root = document.documentElement;
-  // Venytys on toistaiseksi pois päältä: iOS ei piirtänyt venytettyä osaa, vaan se
-  // peitti listan lopun. Mitataan ensin oikeat arvot laitteelta (Näyttötiedot).
-  root.style.removeProperty('--app-h');
-}
 function viewportInfo() {
-  const appH = getComputedStyle(document.documentElement).getPropertyValue('--app-h').trim();
   return `ikkuna ${innerWidth}×${innerHeight}, näyttö ${screen.width}×${screen.height}, ` +
     `vh ${Math.round(measure('100vh'))}, lvh ${Math.round(measure('100lvh'))}, dvh ${Math.round(measure('100dvh'))}, ` +
     `sovellus ${Math.round($('#app').getBoundingClientRect().height)}, html ${document.documentElement.clientHeight}, ` +
     `vv ${Math.round(visualViewport?.height || 0)}/${Math.round(visualViewport?.offsetTop || 0)}, reunat ${safeAreas().join('/')}, ` +
-    `${standalone() ? 'koko näytön sovellus' : 'selain'}${appH ? `, venytetty ${appH}` : ''}`;
+    `${standalone() ? 'koko näytön sovellus' : 'selain'}`;
 }
-for (const ev of ['resize', 'orientationchange', 'pageshow']) addEventListener(ev, () => { fitViewport(); setTimeout(fitViewport, 300); });
-visualViewport?.addEventListener('resize', fitViewport);
-fitViewport();
 
 document.documentElement.classList.toggle('reduce-motion', reduceMotion());
 render();

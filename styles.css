@@ -85,10 +85,10 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 h1, h2, h3, p { margin: 0; }
 
 /* ---------- Asettelu ---------- */
-/* Sovellus täyttää aina koko näytön ylä- ja alareunaa myöten. position: fixed
-   seuraa näkymän todellista kokoa myös silloin, kun iOS:n 100dvh jää
-   kotivalikkosovelluksessa vanhaan arvoon (esim. avaamisen tai kääntämisen jälkeen).
-   Yläreunaa ei varata kokonaan: vain oikean yläkulman tilakuvakkeet väistetään. */
+/* Sovellus täyttää koko ikkunan. Tilarivin tyyli on "black" eikä "black-translucent":
+   läpinäkyvällä tilarivillä iOS (Duon sisänäyttö) teki ikkunasta tilarivin verran
+   näyttöä matalamman ja jätti alareunaan piirtämättömän kaistan
+   (mitattu: ikkuna 869, näyttö 951, tilarivi 82). */
 .app {
   position: fixed;
   inset: 0;
@@ -96,8 +96,6 @@ h1, h2, h3, p { margin: 0; }
   grid-template-columns: 1fr;
   grid-template-rows: minmax(0, 1fr);
   padding: 0 var(--sa-r) 0 var(--sa-l);
-  /* --app-h asetetaan vain, jos iOS raportoi ikkunan näyttöä matalammaksi (app.js) */
-  height: var(--app-h, auto);
 }
 .pane { min-height: 0; }
 
@@ -177,7 +175,7 @@ h1, h2, h3, p { margin: 0; }
   padding: 12px var(--pad) 0;
   border-bottom: 1px solid var(--viiva);
 }
-.masthead .ring { grid-area: ring; align-self: end; margin-top: calc(var(--sa-t) - 6px); }
+.masthead .ring { grid-area: ring; align-self: end; margin-top: max(0px, calc(var(--sa-t) - 6px)); }
 .date-block { grid-area: date; min-width: 0; align-self: center; }
 .masthead .logo-btn { grid-area: logo; align-self: end; margin: 0 0 16px -4px; }
 .masthead .weekstrip { grid-area: week; }
@@ -186,7 +184,7 @@ h1, h2, h3, p { margin: 0; }
 @container (min-width: 560px) {
   .masthead {
     grid-template-areas: "date date ring" "logo week ring";
-    grid-template-rows: minmax(calc(var(--sa-t) - 12px), auto) auto;
+    grid-template-rows: minmax(max(0px, calc(var(--sa-t) - 12px)), auto) auto;
   }
   .date-block { align-self: start; }
   .masthead .logo-btn { align-self: center; margin: 0 0 6px -4px; }
