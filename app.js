@@ -876,16 +876,37 @@ function screenFor(w) {
   if (Math.abs(w - b) <= 1) return a;
   return 0;
 }
+// Mittari: piilotettu elementti, jolla luetaan CSS:n näkemät korkeudet ja reunat.
+const probe = document.createElement('div');
+probe.setAttribute('aria-hidden', 'true');
+probe.style.cssText = 'position:fixed;left:0;top:0;width:0;visibility:hidden;pointer-events:none;' +
+  'padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
+document.body.append(probe);
+function measure(unit) {
+  probe.style.height = unit;
+  const cs = getComputedStyle(probe);
+  return parseFloat(cs.height) || 0;
+}
+function safeAreas() {
+  const cs = getComputedStyle(probe);
+  return ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'].map(p => Math.round(parseFloat(cs[p]) || 0));
+}
 function fitViewport() {
   const root = document.documentElement;
-  const h = standalone() ? screenFor(innerWidth) : 0;
-  if (h && h > innerHeight + 1) root.style.setProperty('--app-h', h + 'px');
+  let h = 0;
+  if (standalone()) {
+    // suurin luotettava korkeus: näytön mitat (jos ne vastaavat ikkunan leveyttä), 100vh tai 100lvh
+    h = Math.max(screenFor(innerWidth), measure('100vh'), measure('100lvh'));
+  }
+  if (h && h > innerHeight + 1) root.style.setProperty('--app-h', Math.round(h) + 'px');
   else root.style.removeProperty('--app-h');
 }
 function viewportInfo() {
-  const cs = getComputedStyle(document.documentElement);
-  const sa = ['--sa-t', '--sa-r', '--sa-b', '--sa-l'].map(v => parseFloat(cs.getPropertyValue(v)) || 0).join('/');
-  return `ikkuna ${innerWidth}×${innerHeight}, näyttö ${screen.width}×${screen.height}, reunat ${sa}, ${standalone() ? 'koko näytön sovellus' : 'selain'}${cs.getPropertyValue('--app-h') ? ', venytetty' : ''}`;
+  const appH = getComputedStyle(document.documentElement).getPropertyValue('--app-h').trim();
+  return `ikkuna ${innerWidth}×${innerHeight}, näyttö ${screen.width}×${screen.height}, ` +
+    `vh ${Math.round(measure('100vh'))}, lvh ${Math.round(measure('100lvh'))}, dvh ${Math.round(measure('100dvh'))}, ` +
+    `sovellus ${Math.round($('#app').getBoundingClientRect().height)}, reunat ${safeAreas().join('/')}, ` +
+    `${standalone() ? 'koko näytön sovellus' : 'selain'}${appH ? `, venytetty ${appH}` : ''}`;
 }
 for (const ev of ['resize', 'orientationchange', 'pageshow']) addEventListener(ev, () => { fitViewport(); setTimeout(fitViewport, 300); });
 visualViewport?.addEventListener('resize', fitViewport);
