@@ -186,7 +186,9 @@ h1, h2, h3, p { margin: 0; }
     grid-template-areas: "date date ring" "logo week ring";
     grid-template-rows: minmax(max(0px, calc(var(--sa-t) - 12px)), auto) auto;
   }
-  .date-block { align-self: start; }
+  /* rivi 1 ulottuu tilarivin alareunaan asti; keskitettynä päiväys on samalla
+     korkeudella kuin järjestelmän kello (mitattu Duolla: kello n. 47 px, tilarivi 82 px) */
+  .date-block { align-self: center; }
   .masthead .logo-btn { align-self: center; margin: 0 0 6px -4px; }
   .masthead .ring { align-self: center; }
 }
