@@ -59,6 +59,7 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
+html { background: var(--paperi); }
 /* ei tuplanapautus- eikä nipistyszoomausta */
 html { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 button, a, label, input, select, textarea { touch-action: manipulation; }
@@ -84,11 +85,17 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 h1, h2, h3, p { margin: 0; }
 
 /* ---------- Asettelu ---------- */
+/* Sovellus täyttää aina koko näytön ylä- ja alareunaa myöten. position: fixed
+   seuraa näkymän todellista kokoa myös silloin, kun iOS:n 100dvh jää
+   kotivalikkosovelluksessa vanhaan arvoon (esim. avaamisen tai kääntämisen jälkeen).
+   Yläreunaa ei varata kokonaan: vain oikean yläkulman tilakuvakkeet väistetään. */
 .app {
-  height: 100dvh;
+  position: fixed;
+  inset: 0;
   display: grid;
   grid-template-columns: 1fr;
-  padding: var(--sa-t) var(--sa-r) 0 var(--sa-l);
+  grid-template-rows: minmax(0, 1fr);
+  padding: 0 var(--sa-r) 0 var(--sa-l);
 }
 .pane { min-height: 0; }
 
@@ -141,7 +148,7 @@ h1, h2, h3, p { margin: 0; }
     visibility: visible;
     transition: none;
     min-width: 0;
-    padding: 24px var(--pad) calc(var(--sa-b) + 48px) calc(var(--pad) + 4px);
+    padding: max(24px, calc(var(--sa-t) + 8px)) var(--pad) calc(var(--sa-b) + 48px) calc(var(--pad) + 4px);
     border-left: 1px solid var(--viiva);
     box-shadow: inset 14px 0 24px -22px rgba(29, 40, 54, .35);
   }
@@ -161,8 +168,11 @@ h1, h2, h3, p { margin: 0; }
   align-items: flex-end;
   justify-content: space-between;
   gap: 16px;
-  padding: 18px var(--pad) 10px;
+  padding: 12px var(--pad) 10px;
 }
+/* Rengas on oikeassa yläkulmassa: se pysyy tilakuvakkeiden alapuolella.
+   Jos päiväys ei ole niin korkea, yläpalkki kasvaa renkaan verran. */
+.masthead .ring { margin-top: calc(var(--sa-t) - 6px); }
 .date-block { min-width: 0; flex: 1 1 auto; }
 .brand-row { display: flex; align-items: center; gap: 8px; margin-left: -4px; }
 .logo { width: 44px; height: 44px; flex: none; object-fit: contain; }
