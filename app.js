@@ -463,6 +463,8 @@ function renderOverview() {
     </div>
     <p class="lede">${all ? `Tällä viikolla <strong>${hit}</strong> leimaa <strong>${all}</strong> mahdollisesta.` : 'Tälle viikolle ei ole vielä mitään merkittävää.'}
       ${best && best.s.streak > 1 ? `Pisin käynnissä oleva putki: ${esc(best.it.name)}, ${best.s.streak} päivää.` : ''}</p>
+    <p class="note diag">Näyttötiedot: ${viewportInfo()}</p>
+    <button class="link-btn" data-settings>Asetukset ja varmuuskopio</button>
     <div class="table-wrap"><table class="week-table">
       <thead><tr><th></th>${keys.map((k, i) => `<th scope="col" class="${k === ui.date ? 'is-sel' : ''}">${DAYS[i]}<span>${fromKey(k).getDate()}</span></th>`).join('')}</tr></thead>
       <tbody>${body}</tbody>
@@ -893,19 +895,16 @@ function safeAreas() {
 }
 function fitViewport() {
   const root = document.documentElement;
-  let h = 0;
-  if (standalone()) {
-    // suurin luotettava korkeus: näytön mitat (jos ne vastaavat ikkunan leveyttä), 100vh tai 100lvh
-    h = Math.max(screenFor(innerWidth), measure('100vh'), measure('100lvh'));
-  }
-  if (h && h > innerHeight + 1) root.style.setProperty('--app-h', Math.round(h) + 'px');
-  else root.style.removeProperty('--app-h');
+  // Venytys on toistaiseksi pois päältä: iOS ei piirtänyt venytettyä osaa, vaan se
+  // peitti listan lopun. Mitataan ensin oikeat arvot laitteelta (Näyttötiedot).
+  root.style.removeProperty('--app-h');
 }
 function viewportInfo() {
   const appH = getComputedStyle(document.documentElement).getPropertyValue('--app-h').trim();
   return `ikkuna ${innerWidth}×${innerHeight}, näyttö ${screen.width}×${screen.height}, ` +
     `vh ${Math.round(measure('100vh'))}, lvh ${Math.round(measure('100lvh'))}, dvh ${Math.round(measure('100dvh'))}, ` +
-    `sovellus ${Math.round($('#app').getBoundingClientRect().height)}, reunat ${safeAreas().join('/')}, ` +
+    `sovellus ${Math.round($('#app').getBoundingClientRect().height)}, html ${document.documentElement.clientHeight}, ` +
+    `vv ${Math.round(visualViewport?.height || 0)}/${Math.round(visualViewport?.offsetTop || 0)}, reunat ${safeAreas().join('/')}, ` +
     `${standalone() ? 'koko näytön sovellus' : 'selain'}${appH ? `, venytetty ${appH}` : ''}`;
 }
 for (const ev of ['resize', 'orientationchange', 'pageshow']) addEventListener(ev, () => { fitViewport(); setTimeout(fitViewport, 300); });
