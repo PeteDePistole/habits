@@ -307,7 +307,7 @@ function renderHeader() {
   $('#weekday').innerHTML = isToday
     ? `Tänään, ${DAYS_LONG[dow(d)]}`
     : `${cap(DAYS_LONG[dow(d)])} <button class="link-btn" data-today>Palaa tähän päivään</button>`;
-  $('#dateTitle').textContent = `${d.getDate()}. ${MONTHS[d.getMonth()]}`;
+  $('#dateTitle').textContent = `${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}`;
 
   const items = allItems().filter(x => isDaily(x, ui.date));
   const done = items.filter(([kind, x]) => isDone(kind, x, ui.date)).length;

@@ -173,21 +173,22 @@ h1, h2, h3, p { margin: 0; }
 /* Rengas on oikeassa yläkulmassa: se pysyy tilakuvakkeiden alapuolella.
    Jos päiväys ei ole niin korkea, yläpalkki kasvaa renkaan verran. */
 .masthead .ring { margin-top: calc(var(--sa-t) - 6px); }
-.date-block { min-width: 0; flex: 1 1 auto; }
-.brand-row { display: flex; align-items: center; gap: 8px; margin-left: -4px; }
+.date-block { min-width: 0; flex: 1 1 auto; align-self: center; }
+.brand-row { display: flex; align-items: center; gap: 10px; margin-left: -4px; }
 .logo { width: 44px; height: 44px; flex: none; object-fit: contain; }
-.weekday { font-size: 15px; color: var(--muste-2); font-weight: 600; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+/* viikonpäivä ja päiväys samalla rivillä; kapealla näytöllä päiväys rivittyy alle */
+.date-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-width: 0; }
+/* display: contents: "Palaa tähän päivään" -painike siirtyy päiväyksen perään */
+.weekday { font-size: 17px; color: var(--muste-2); font-weight: 600; display: contents; }
+.weekday .link-btn { order: 2; }
 h1 {
   font-family: var(--display);
   font-weight: 400;
-  font-size: clamp(34px, 6vw, 64px);
-  line-height: .95;
-  letter-spacing: -.01em;
-  margin-top: 4px;
-}
-/* koko palstan leveyden mukaan, jotta pisinkin kuukausi mahtuu renkaan viereen */
-@supports (font-size: 1cqi) {
-  h1 { font-size: clamp(34px, 10.5cqi, 64px); }
+  font-size: 28px;
+  line-height: 1.1;
+  letter-spacing: .01em;
+  font-variant-numeric: lining-nums;
+  white-space: nowrap;
 }
 
 .ring {
