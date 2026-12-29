@@ -69,7 +69,6 @@ body {
   line-height: 1.4;
   color: var(--muste);
   background:
-    radial-gradient(120% 80% at 0% 0%, color-mix(in srgb, var(--leima) 7%, transparent), transparent 55%),
     radial-gradient(90% 70% at 100% 100%, color-mix(in srgb, var(--sammal) 10%, transparent), transparent 60%),
     var(--paperi);
   -webkit-font-smoothing: antialiased;
