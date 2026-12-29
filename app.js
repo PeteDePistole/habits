@@ -398,7 +398,6 @@ function renderRoutines() {
       </button>
     </li>`;
   }).join('');
-  if (!list.length) html = `<li class="empty">Kokoa aamuun tai iltaan vaiheet, jotka teet aina samassa järjestyksessä.</li>`;
   $('#routineList').innerHTML = html;
 }
 
