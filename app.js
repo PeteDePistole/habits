@@ -710,6 +710,7 @@ function openSettings() {
       <button class="btn btn-quiet" data-reset>Aloita alusta</button>
     </div>
     <p class="note">Koko näytön sovellukseksi: Safari → Jaa → Lisää Koti-valikkoon.</p>
+    <p class="note diag">Näyttötiedot: ${viewportInfo()}</p>
     <div class="sheet-actions"><button type="button" class="btn btn-ink" data-close>Valmis</button></div>
   </div>`;
   sheet.querySelectorAll('input[name="theme"]').forEach(r => r.addEventListener('change', () => setTheme(r.value)));
@@ -864,6 +865,31 @@ setInterval(checkDayChange, 60000);
 // Tuplanapautuksen zoomin estää CSS:n touch-action, joten nopeat peräkkäiset leimat toimivat.
 for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
 document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+
+// Koti-valikosta avattuna iOS raportoi toisinaan ikkunan näyttöä matalammaksi
+// (esim. avaamisen tai kääntämisen jälkeen), jolloin alareunaan jää tyhjä kaista.
+// Silloin sovellus venytetään näytön koko korkeuteen.
+const standalone = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+function screenFor(w) {
+  const a = screen.width, b = screen.height;
+  if (Math.abs(w - a) <= 1) return b;
+  if (Math.abs(w - b) <= 1) return a;
+  return 0;
+}
+function fitViewport() {
+  const root = document.documentElement;
+  const h = standalone() ? screenFor(innerWidth) : 0;
+  if (h && h > innerHeight + 1) root.style.setProperty('--app-h', h + 'px');
+  else root.style.removeProperty('--app-h');
+}
+function viewportInfo() {
+  const cs = getComputedStyle(document.documentElement);
+  const sa = ['--sa-t', '--sa-r', '--sa-b', '--sa-l'].map(v => parseFloat(cs.getPropertyValue(v)) || 0).join('/');
+  return `ikkuna ${innerWidth}×${innerHeight}, näyttö ${screen.width}×${screen.height}, reunat ${sa}, ${standalone() ? 'koko näytön sovellus' : 'selain'}${cs.getPropertyValue('--app-h') ? ', venytetty' : ''}`;
+}
+for (const ev of ['resize', 'orientationchange', 'pageshow']) addEventListener(ev, () => { fitViewport(); setTimeout(fitViewport, 300); });
+visualViewport?.addEventListener('resize', fitViewport);
+fitViewport();
 
 document.documentElement.classList.toggle('reduce-motion', reduceMotion());
 render();
