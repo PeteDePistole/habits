@@ -1,5 +1,5 @@
 // Leima – välimuisti, jotta sovellus aukeaa myös ilman verkkoa.
-const CACHE = 'leima-v14';
+const CACHE = 'leima-v15';
 const SHELL = [
   './', 'index.html', 'styles.css', 'icons.js', 'app.js', 'manifest.webmanifest',
   'icons/logo.png', 'icons/icon-32.png', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',

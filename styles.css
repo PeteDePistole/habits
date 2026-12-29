@@ -165,27 +165,33 @@ h1, h2, h3, p { margin: 0; }
 }
 
 /* ---------- Päivän palsta ---------- */
-/* Yläpalkki: päiväys, rengas ja viikkonauha. Rengas on oikeassa yläkulmassa
-   tilakuvakkeiden alapuolella (margin-top = safe-area-inset-top). */
+/* Yläpalkki: päiväys, logo, rengas ja viikkonauha.
+   iOS ottaa yläreunan tilarivin alueella (safe-area-inset-top) painallukset itselleen,
+   joten sinne sijoitetaan vain tekstiä. Painikkeet (logo, rengas, viikkonauha)
+   ovat aina tilarivin alapuolella. */
 .masthead {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: "date ring" "week week";
-  column-gap: 16px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "logo date ring" "week week week";
+  column-gap: 12px;
   padding: 12px var(--pad) 0;
   border-bottom: 1px solid var(--viiva);
 }
 .masthead .ring { grid-area: ring; align-self: end; margin-top: calc(var(--sa-t) - 6px); }
 .date-block { grid-area: date; min-width: 0; align-self: center; }
+.masthead .logo-btn { grid-area: logo; align-self: end; margin: 0 0 16px -4px; }
 .masthead .weekstrip { grid-area: week; }
-/* Leveä palsta (sisänäyttö pystyssä): päiväys alkaa aivan yläreunasta ja
-   viikkonauha nousee renkaan vasemmalle puolelle, joten yläreunaan ei jää tyhjää kaistaa. */
+/* Leveä palsta (sisänäyttö pystyssä): päiväys on aivan yläreunassa tilarivin vieressä,
+   ja logo ja viikkonauha nousevat sen alle renkaan vasemmalle puolelle. */
 @container (min-width: 560px) {
-  .masthead { grid-template-areas: "date ring" "week ring"; }
+  .masthead {
+    grid-template-areas: "date date ring" "logo week ring";
+    grid-template-rows: minmax(calc(var(--sa-t) - 12px), auto) auto;
+  }
   .date-block { align-self: start; }
+  .masthead .logo-btn { align-self: center; margin: 0 0 6px -4px; }
   .masthead .ring { align-self: center; }
 }
-.brand-row { display: flex; align-items: center; gap: 10px; margin-left: -4px; }
 .logo { width: 44px; height: 44px; flex: none; object-fit: contain; display: block; }
 /* logo vie tähän päivään; muuta päivää katsottaessa sen alla näkyy pieni piste */
 .logo-btn { flex: none; position: relative; border-radius: 50%; min-width: 44px; min-height: 44px; }
