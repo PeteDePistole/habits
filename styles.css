@@ -85,11 +85,10 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 h1, h2, h3, p { margin: 0; }
 
 /* ---------- Asettelu ---------- */
-/* Sovellus täyttää koko ikkunan. Tilarivi on läpinäkyvä (black-translucent), jotta
-   sovellus jatkuu tilarivin alle. Huom: Duon sisänäytöllä iOS tekee silloin ikkunasta
-   tilarivin verran näyttöä matalamman, ja alareunaan jää piirtämätön kaista
-   (mitattu: ikkuna 869, näyttö 951, tilarivi 82). Tyylillä "black" alareuna täyttyy,
-   mutta tilarivin kohta jää tyhjäksi. Käyttäjä valitsi läpinäkyvän. */
+/* Sovellus täyttää koko ikkunan. Tilarivin tyyli on "black": läpinäkyvällä tilarivillä
+   (black-translucent) iOS tekee Duon sisänäytöllä ikkunasta tilarivin verran näyttöä
+   matalamman ja jättää alareunaan piirtämättömän kaistan (mitattu: ikkuna 869,
+   näyttö 951, tilarivi 82). Käyttäjälle alareuna on tärkeämpi kuin tilarivin kohta. */
 .app {
   position: fixed;
   inset: 0;
