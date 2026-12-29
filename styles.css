@@ -310,7 +310,10 @@ h1 {
 .stamp:not(:disabled):hover .st-track { stroke: var(--leima); stroke-opacity: .9; }
 .st-ink { opacity: 0; transform-box: fill-box; transform-origin: center; }
 .st-outer { fill: color-mix(in srgb, var(--leima) 13%, transparent); stroke: var(--leima); stroke-width: 3; }
-.st-inner { fill: none; stroke: var(--leima); stroke-width: 1.2; stroke-dasharray: 1 0 6 2; }
+/* 7 kaarta = viimeiset 7 päivää; tehdyt päivät paksuina, muut ohuina */
+.st-seg { fill: none; stroke: var(--leima); stroke-width: 1.2; stroke-opacity: .4; stroke-linecap: round; }
+.st-seg.on { stroke-width: 3; stroke-opacity: 1; }
+.st-unit { font: 800 9px var(--body); fill: var(--leima); text-anchor: middle; }
 .st-day { font-family: var(--display); font-size: 23px; fill: var(--leima); text-anchor: middle; }
 .habit.is-done .st-ink { opacity: 1; transform: rotate(-14deg); }
 .habit.is-done .st-track { opacity: 0; }

@@ -222,22 +222,66 @@ function weekStats(h, t, start) {
   return { streak, best, rate: sched ? Math.round(hit / sched * 100) : null, unit: 'vk', span: '12 viikkoa' };
 }
 
+/* Putki päivään k asti: päivittäisillä tavoilla päivinä, viikkotavoilla viikkoina. */
+function streakAt(h, k) {
+  const start = h.created || k;
+  let n = 0;
+  if (weekly(h)) {
+    const first = mondayKey(start);
+    for (let w = fromKey(mondayKey(k)); keyOf(w) >= first; w = addDays(w, -7)) {
+      if (isDone('habit', h, keyOf(w))) n++; else break;
+    }
+    return n;
+  }
+  for (let d = fromKey(k), i = 0; i < 4000; i++, d = addDays(d, -1)) {
+    const x = keyOf(d);
+    if (x < start) break;
+    if (!scheduled(h, x)) continue;
+    if (isDone('habit', h, x)) n++; else break;
+  }
+  return Math.max(n, isDone('habit', h, k) ? 1 : 0);
+}
+/* Edelliset 7 päivää (k mukaan lukien), vanhimmasta uusimpaan: tehtiinkö tapa sinä päivänä. */
+function last7(h, k) {
+  const out = [];
+  for (let i = 6; i >= 0; i--) {
+    const x = keyOf(addDays(fromKey(k), -i));
+    out.push(weekly(h) ? dayCount(h, x) > 0 : dayCount(h, x) >= h.target);
+  }
+  return out;
+}
+
 /* ---------- Piirto ---------- */
+function arcPath(cx, cy, r, a0, a1) {
+  const p = a => [(cx + r * Math.cos(a)).toFixed(2), (cy + r * Math.sin(a)).toFixed(2)];
+  const [x0, y0] = p(a0), [x1, y1] = p(a1);
+  return `M${x0} ${y0}A${r} ${r} 0 0 1 ${x1} ${y1}`;
+}
 function stampSvg(h, k) {
   const c = count(h, k), done = c >= h.target;
   const R = 26, C = 2 * Math.PI * R;
   const frac = Math.min(1, c / h.target);
   const label = h.target > 1 ? `${c}/${h.target}` : '+';
-  const inkLabel = weekly(h) ? `vk ${isoWeek(fromKey(k))}` : fromKey(k).getDate();
+  let ink = '';
+  if (done) {
+    // keskellä putken pituus, reunalla 7 kaarta = viimeiset 7 päivää myötäpäivään, uusin viimeisenä
+    const n = streakAt(h, k), days = last7(h, k);
+    const seg = 2 * Math.PI / 7, gap = .2;
+    const arcs = days.map((on, i) => {
+      const a0 = -Math.PI / 2 + i * seg + gap / 2;
+      return `<path class="st-seg${on ? ' on' : ''}" d="${arcPath(32, 32, 21.5, a0, a0 + seg - gap)}"/>`;
+    }).join('');
+    const digits = String(n).length;
+    const size = digits <= 2 ? 23 : digits === 3 ? 18 : 14;
+    ink = `<circle class="st-outer" cx="32" cy="32" r="27"/>${arcs}
+      <text class="st-day" x="32" y="${weekly(h) ? 34 : 32 + size * .33}" style="font-size:${size}px">${n}</text>
+      ${weekly(h) ? '<text class="st-unit" x="32" y="44">vk</text>' : ''}`;
+  }
   return `<svg viewBox="0 0 64 64" aria-hidden="true">
     <circle class="st-track" cx="32" cy="32" r="${R}"/>
     ${h.target > 1 && !done && c > 0 ? `<circle class="st-prog" cx="32" cy="32" r="${R}" stroke-dasharray="${(C * frac).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 32 32)"/>` : ''}
     ${done ? '' : `<text class="st-count" x="32" y="${h.target > 1 ? 37 : 40}">${label}</text>`}
-    <g class="st-ink">
-      <circle class="st-outer" cx="32" cy="32" r="27"/>
-      <circle class="st-inner" cx="32" cy="32" r="21.5"/>
-      <text class="st-day${weekly(h) ? ' st-week' : ''}" x="32" y="${weekly(h) ? 37 : 39.5}">${inkLabel}</text>
-    </g>
+    <g class="st-ink">${ink}</g>
   </svg>`;
 }
 
@@ -310,7 +354,8 @@ function renderHabits() {
   const row = h => {
     const c = count(h, k), done = c >= h.target;
     const sel = ui.view?.kind === 'habit' && ui.view.id === h.id;
-    const label = h.list ? 'lisää merkintä' : done ? 'tehty, poista leima' : `lisää leima (${c}/${h.target})`;
+    const hint = done ? `putki ${streakAt(h, k)} ${weekly(h) ? 'vk' : 'pv'}, ${last7(h, k).filter(Boolean).length}/7 viimeisen viikon aikana` : '';
+    const label = h.list ? (done ? `${hint}, lisää merkintä` : 'lisää merkintä') : done ? `tehty, ${hint}. Poista leima` : `lisää leima (${c}/${h.target})`;
     return `<li class="habit${done ? ' is-done' : ''}${sel ? ' is-sel' : ''}${scheduled(h, k) ? '' : ' is-off'}">
       <button class="habit-main" data-open="habit" data-id="${h.id}">
         <span class="h-icon" aria-hidden="true">${iconSvg(h.icon)}</span>
